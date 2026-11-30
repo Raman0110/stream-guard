@@ -188,6 +188,7 @@ scripts/
   demo.py                guided demo: normal traffic, anomalies, then drift
   load_test.py           throughput and end-to-end latency measurement
   generate_api_key.py    create a local API secret without printing it
+  replay_dlq.py          review and replay rejected Kafka payloads
 tests/                   unit, API, and container-backed integration tests
 reports/                 model evaluation and load-test results
 docs/                    architecture, security, and operational runbooks
@@ -219,6 +220,14 @@ cp .env.example .env
 # Set POSTGRES_PASSWORD in .env
 make secret
 docker compose up -d --build
+```
+
+For resource limits, private database/Redpanda ports, log rotation, and hardened container
+settings, use the production override and follow [docs/deployment.md](docs/deployment.md):
+
+```bash
+make prod-config
+make prod-up
 ```
 
 Compose runs `alembic upgrade head` as a one-shot migration service before the API, consumer, and
@@ -382,6 +391,10 @@ Retention cleanup, verified backups, and guarded restore procedures are document
 [docs/database-operations.md](docs/database-operations.md). Cleanup is an explicit bounded
 maintenance job; it never deletes unpublished outbox events.
 
+Rejected payload recovery is documented in [docs/dlq-recovery.md](docs/dlq-recovery.md). The replay
+tool is preview-only by default, preserves the original audit row, and marks successful replays
+without deleting the failure history.
+
 ## Results
 
 All numbers come from a single development machine (Windows 11, 12 logical CPUs) running the whole
@@ -511,7 +524,7 @@ make test
 Other targets: `make secret` (generate the local API credential), `make up` / `make down` (stack),
 `make migrate` (apply database revisions),
 `make retention-preview` / `make retention` (data lifecycle), `make backup` (verified database
-archive), `make train` (retrain the model),
+archive), `make dlq-preview` (review rejected messages), `make train` (retrain the model),
 `make demo` / `make demo-reset` (guided demo), `make load-test` (latency and throughput).
 
 The test suite covers simulation, schemas, rolling features, model training and scoring, consumer

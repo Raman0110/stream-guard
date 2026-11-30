@@ -59,8 +59,12 @@ dlq_events = Table(
     Column("received_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
     Column("raw_payload", Text, nullable=False),
     Column("error", Text, nullable=False),
+    Column("replayed_at", DateTime(timezone=True), nullable=True),
+    Column("replay_attempts", Integer, nullable=False, server_default="0"),
+    Column("replay_last_error", Text, nullable=True),
 )
 Index("ix_dlq_events_received_at", dlq_events.c.received_at)
+Index("ix_dlq_events_replayed_at", dlq_events.c.replayed_at)
 
 
 # Durable messages waiting to be published to Kafka. Writing this row in the same transaction as

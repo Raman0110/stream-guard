@@ -1,6 +1,6 @@
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import make_url
 from testcontainers.postgres import PostgresContainer
 
@@ -33,4 +33,17 @@ def test_initial_migration_creates_schema_and_indexes(monkeypatch) -> None:
         assert {index["name"] for index in inspector.get_indexes("drift_metrics")} >= {
             "ix_drift_metrics_feature_computed_at"
         }
+        assert {index["name"] for index in inspector.get_indexes("dlq_events")} >= {
+            "ix_dlq_events_replayed_at"
+        }
+        assert {column["name"] for column in inspector.get_columns("dlq_events")} >= {
+            "replayed_at",
+            "replay_attempts",
+            "replay_last_error",
+        }
+        with engine.connect() as connection:
+            assert (
+                connection.execute(text("select version_num from alembic_version")).scalar_one()
+                == "0002"
+            )
         engine.dispose()

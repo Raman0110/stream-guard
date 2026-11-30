@@ -65,3 +65,17 @@ class PredictOut(BaseModel):
     threshold: float
     model_version: str
     history_readings_used: int  # stored readings of this sensor used to fill the rolling window
+
+
+class DlqEventOut(BaseModel):
+    id: int
+    received_at: datetime
+    error: str
+    replay_attempts: int
+    replay_last_error: str | None
+    payload_preview: str
+
+
+class DlqReplayOut(BaseModel):
+    id: int
+    status: Literal["delivered"]

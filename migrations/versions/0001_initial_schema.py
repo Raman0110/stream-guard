@@ -75,6 +75,9 @@ def upgrade() -> None:
             ),
             sa.Column("raw_payload", sa.Text(), nullable=False),
             sa.Column("error", sa.Text(), nullable=False),
+            sa.Column("replayed_at", sa.DateTime(timezone=True), nullable=True),
+            sa.Column("replay_attempts", sa.Integer(), server_default=sa.text("0"), nullable=False),
+            sa.Column("replay_last_error", sa.Text(), nullable=True),
         )
 
     if "outbox_events" not in existing:
@@ -116,6 +119,7 @@ def upgrade() -> None:
     _create_index_if_missing("ix_readings_ingested_at", "readings", ["ingested_at"])
     _create_index_if_missing("ix_predictions_is_anomaly", "predictions", ["is_anomaly"])
     _create_index_if_missing("ix_dlq_events_received_at", "dlq_events", ["received_at"])
+    _create_index_if_missing("ix_dlq_events_replayed_at", "dlq_events", ["replayed_at"])
     _create_index_if_missing("ix_outbox_events_published_at", "outbox_events", ["published_at"])
     _create_index_if_missing(
         "ix_drift_metrics_feature_computed_at",

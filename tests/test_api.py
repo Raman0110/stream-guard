@@ -114,7 +114,7 @@ def test_openapi_docs_enabled(client):
     assert client.get("/docs").status_code == 200
     paths = client.get("/openapi.json").json()["paths"]
     for p in ("/health", "/readings/recent", "/anomalies", "/metrics/pipeline",
-              "/metrics/drift", "/predict"):  # fmt: skip
+              "/metrics/drift", "/predict", "/dlq", "/dlq/{event_id}/replay"):  # fmt: skip
         assert p in paths
 
 
@@ -132,6 +132,7 @@ def test_health_remains_available_without_authentication(engine, scorer):
         ("get", "/anomalies"),
         ("get", "/metrics/pipeline"),
         ("get", "/metrics/drift"),
+        ("get", "/dlq"),
         ("post", "/predict"),
     ],
 )

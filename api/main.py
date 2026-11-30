@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI, Request
 from sqlalchemy import Engine
 from starlette.responses import Response
 
-from api.routers import metrics, prediction, readings, system
+from api.routers import dlq, metrics, prediction, readings, system
 from api.security import require_api_key, validate_auth_config
 from common.config import load_settings
 from common.logging_setup import setup_logging
@@ -103,6 +103,7 @@ def create_app(
     app.include_router(readings.router, dependencies=protected)
     app.include_router(metrics.router, dependencies=protected)
     app.include_router(prediction.router, dependencies=protected)
+    app.include_router(dlq.router, dependencies=protected)
     return app
 
 

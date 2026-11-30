@@ -6,6 +6,7 @@ from datetime import datetime
 from sqlalchemy import Engine, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 
+from common.dlq import ReplayEvent, load_replay_events, record_replay_results  # noqa: F401
 from common.schema import SensorReading
 from common.tables import dlq_events, outbox_events, predictions, readings
 

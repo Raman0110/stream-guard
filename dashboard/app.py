@@ -185,6 +185,46 @@ def live_dashboard() -> None:
                     },
                 )
 
+    with st.container(border=True):
+        st.markdown(
+            """
+            <div class="sg-panel-head">
+                <div>
+                    <div class="sg-panel-title">Dead-letter recovery</div>
+                    <div class="sg-panel-note">
+                        Review rejected payloads and replay them after resolving the cause
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        try:
+            dlq_events = api.dlq_events(limit=20)
+        except requests.RequestException as exc:
+            st.warning(f"Could not load dead-letter events: {exc}")
+        else:
+            if not dlq_events:
+                st.success("No pending dead-letter events.")
+            else:
+                for event in dlq_events:
+                    event_key = f"dlq-{event['id']}"
+                    with st.expander(
+                        f"#{event['id']} · {event['error']} · {event['replay_attempts']} attempts"
+                    ):
+                        st.caption(event["received_at"])
+                        st.code(event["payload_preview"], language="json")
+                        if event["replay_last_error"]:
+                            st.warning(f"Last replay failed: {event['replay_last_error']}")
+                        if st.button("Replay unchanged payload", key=event_key):
+                            try:
+                                api.replay_dlq(event["id"])
+                            except requests.RequestException as exc:
+                                st.error(f"Replay failed: {exc}")
+                            else:
+                                st.success("Message delivered back to the sensor topic.")
+                                st.rerun()
+
     st.markdown("<br>", unsafe_allow_html=True)
     with st.container(border=True):
         st.markdown(

@@ -1,10 +1,16 @@
-.PHONY: secret up down migrate retention-preview retention backup train test lint scenario demo demo-reset load-test
+.PHONY: secret up prod-up prod-config down migrate retention-preview retention dlq-preview backup train test lint scenario demo demo-reset load-test
 
 secret:
 	python -m scripts.generate_api_key
 
 up:
 	docker compose up -d --build
+
+prod-config:
+	docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+prod-up:
+	docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 
 scenario:
 	docker compose -f docker-compose.yml -f docker-compose.scenario.yml up -d --build
@@ -22,6 +28,9 @@ retention-preview:
 
 retention:
 	docker compose run --rm retention
+
+dlq-preview:
+	docker compose run --rm retention python -m scripts.replay_dlq --limit 20
 
 backup:
 	python -m scripts.database backup

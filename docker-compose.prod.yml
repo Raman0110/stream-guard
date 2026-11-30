@@ -1,0 +1,109 @@
+# Production-oriented override. Use with:
+# docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  redpanda:
+    ports: []
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging: &prod-logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+  postgres:
+    ports: []
+    security_opt: ["no-new-privileges:true"]
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 1G
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+  migrate:
+    security_opt: ["no-new-privileges:true"]
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+  trainer:
+    security_opt: ["no-new-privileges:true"]
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 1G
+
+  consumer:
+    security_opt: ["no-new-privileges:true"]
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+  api:
+    ports:
+      - "127.0.0.1:8000:8000"
+    security_opt: ["no-new-privileges:true"]
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+  monitoring:
+    security_opt: ["no-new-privileges:true"]
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+  dashboard:
+    ports:
+      - "127.0.0.1:8501:8501"
+    security_opt: ["no-new-privileges:true"]
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 768M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+  producer:
+    security_opt: ["no-new-privileges:true"]
+    logging: *prod-logging
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M

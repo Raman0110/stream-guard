@@ -62,6 +62,15 @@ class PredictResponse(TypedDict):
     history_readings_used: int
 
 
+class DlqEventResponse(TypedDict):
+    id: int
+    received_at: str
+    error: str
+    replay_attempts: int
+    replay_last_error: str | None
+    payload_preview: str
+
+
 class StreamGuardAPI:
     def __init__(self, base_url: str, timeout: float = 3.0, api_key: str = "") -> None:
         self.base_url = base_url.rstrip("/")
@@ -108,3 +117,9 @@ class StreamGuardAPI:
 
     def predict(self, payload: Mapping[str, JsonValue]) -> PredictResponse:
         return cast(PredictResponse, self.post("/predict", payload))
+
+    def dlq_events(self, limit: int = 50) -> list[DlqEventResponse]:
+        return cast(list[DlqEventResponse], self.get("/dlq", limit=limit))
+
+    def replay_dlq(self, event_id: int) -> dict[str, int | str]:
+        return cast(dict[str, int | str], self.post(f"/dlq/{event_id}/replay", {}))
