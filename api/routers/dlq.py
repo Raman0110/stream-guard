@@ -5,12 +5,14 @@ from collections.abc import Mapping
 
 from confluent_kafka import Producer
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import ValidationError
 from sqlalchemy import Engine
 
 from api.dependencies import get_engine
-from api.schemas import DlqEventOut, DlqReplayOut
+from api.schemas import DlqEventOut, DlqReplayOut, DlqReplayRequest, DlqValidationOut
 from common import dlq
 from common.config import load_settings
+from common.schema import SensorReading
 
 router = APIRouter(prefix="/dlq", tags=["dead letters"])
 
@@ -39,29 +41,53 @@ def pending_events(
             replay_attempts=event.replay_attempts,
             replay_last_error=event.replay_last_error,
             payload_preview=event.raw_payload[:240].decode(errors="replace"),
+            raw_payload=event.raw_payload.decode(errors="replace"),
         )
         for event in events
     ]
 
 
+@router.post("/{event_id}/validate", response_model=DlqValidationOut)
+def validate_event(
+    event_id: int,
+    body: DlqReplayRequest,
+    db: Engine = Depends(get_engine),
+) -> DlqValidationOut:
+    """Validate a proposed replacement without publishing or changing replay state."""
+    events = dlq.load_replay_events(db, limit=1, event_ids=[event_id])
+    if not events:
+        raise HTTPException(status_code=404, detail="pending DLQ event not found")
+    if body.payload is None:
+        return DlqValidationOut(valid=False, errors=["payload is required"])
+    try:
+        SensorReading.model_validate(body.payload)
+    except ValidationError as exc:
+        return DlqValidationOut(valid=False, errors=[str(error) for error in exc.errors()])
+    return DlqValidationOut(valid=True, errors=[])
+
+
 @router.post("/{event_id}/replay", response_model=DlqReplayOut)
 def replay_event(
     event_id: int,
+    body: DlqReplayRequest | None = None,
     db: Engine = Depends(get_engine),
 ) -> DlqReplayOut:
-    """Replay one original payload and mark it only after Kafka confirms delivery."""
+    """Replay one payload and mark it only after Kafka confirms delivery."""
     events = dlq.load_replay_events(db, limit=1, event_ids=[event_id])
     if not events:
         raise HTTPException(status_code=404, detail="pending DLQ event not found")
     event = events[0]
+    payload = event.raw_payload
+    if body is not None and body.payload is not None:
+        payload = json.dumps(body.payload, separators=(",", ":")).encode()
     settings = load_settings()
     producer = Producer({"bootstrap.servers": settings.kafka_bootstrap_servers})
     result: dict[str, str | None] = {}
     try:
         producer.produce(
             settings.kafka_topic,
-            event.raw_payload,
-            key=_message_key(event.raw_payload),
+            payload,
+            key=_message_key(payload),
             headers=[("dlq_event_id", str(event.id).encode())],
             on_delivery=lambda error, _message: result.__setitem__(
                 "error", None if error is None else str(error)

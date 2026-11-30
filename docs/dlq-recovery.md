@@ -8,6 +8,11 @@ The dashboard's **Dead-letter recovery** panel provides the same review and unch
 replay workflow. It uses the authenticated API, so the action is available only when the
 dashboard has a valid `API_KEY` and API authentication is enabled.
 
+The payload editor in that panel can also submit a corrected JSON object. The original rejected
+payload remains unchanged in the audit row; only the corrected payload is sent to the sensor topic.
+Use **Validate** first to check the replacement against the sensor reading contract without
+publishing it or changing replay state.
+
 ## Review pending events
 
 The command is safe by default and only prints a bounded preview:

@@ -1,5 +1,6 @@
 """Streamlit composition root for the live StreamGuard dashboard."""
 
+import json
 import os
 from datetime import UTC, datetime
 from html import escape
@@ -213,12 +214,39 @@ def live_dashboard() -> None:
                         f"#{event['id']} · {event['error']} · {event['replay_attempts']} attempts"
                     ):
                         st.caption(event["received_at"])
-                        st.code(event["payload_preview"], language="json")
+                        replacement = st.text_area(
+                            "Payload (edit to repair before replay)",
+                            value=event["raw_payload"],
+                            key=f"payload-{event['id']}",
+                            height=130,
+                        )
                         if event["replay_last_error"]:
                             st.warning(f"Last replay failed: {event['replay_last_error']}")
-                        if st.button("Replay unchanged payload", key=event_key):
+                        validate_col, replay_col = st.columns(2)
+                        if validate_col.button("Validate", key=f"validate-{event['id']}"):
                             try:
-                                api.replay_dlq(event["id"])
+                                payload = json.loads(replacement)
+                                if not isinstance(payload, dict):
+                                    raise ValueError("payload must be a JSON object")
+                                result = api.validate_dlq(event["id"], payload)
+                            except ValueError as exc:
+                                st.error(f"Invalid replacement JSON: {exc}")
+                            except requests.RequestException as exc:
+                                st.error(f"Validation failed: {exc}")
+                            else:
+                                if result["valid"]:
+                                    st.success("Payload matches the sensor reading contract.")
+                                else:
+                                    errors = result["errors"]
+                                    st.error(f"Payload is invalid: {errors}")
+                        if replay_col.button("Replay payload", key=event_key):
+                            try:
+                                payload = json.loads(replacement)
+                                if not isinstance(payload, dict):
+                                    raise ValueError("payload must be a JSON object")
+                                api.replay_dlq(event["id"], payload)
+                            except ValueError as exc:
+                                st.error(f"Invalid replacement JSON: {exc}")
                             except requests.RequestException as exc:
                                 st.error(f"Replay failed: {exc}")
                             else:

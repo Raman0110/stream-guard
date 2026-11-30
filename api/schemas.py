@@ -74,8 +74,18 @@ class DlqEventOut(BaseModel):
     replay_attempts: int
     replay_last_error: str | None
     payload_preview: str
+    raw_payload: str
+
+
+class DlqReplayRequest(BaseModel):
+    payload: dict[str, object] | None = None
 
 
 class DlqReplayOut(BaseModel):
     id: int
     status: Literal["delivered"]
+
+
+class DlqValidationOut(BaseModel):
+    valid: bool
+    errors: list[str]

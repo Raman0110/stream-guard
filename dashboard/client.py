@@ -69,6 +69,7 @@ class DlqEventResponse(TypedDict):
     replay_attempts: int
     replay_last_error: str | None
     payload_preview: str
+    raw_payload: str
 
 
 class StreamGuardAPI:
@@ -121,5 +122,11 @@ class StreamGuardAPI:
     def dlq_events(self, limit: int = 50) -> list[DlqEventResponse]:
         return cast(list[DlqEventResponse], self.get("/dlq", limit=limit))
 
-    def replay_dlq(self, event_id: int) -> dict[str, int | str]:
-        return cast(dict[str, int | str], self.post(f"/dlq/{event_id}/replay", {}))
+    def replay_dlq(
+        self, event_id: int, payload: dict[str, JsonValue] | None = None
+    ) -> dict[str, int | str]:
+        body: dict[str, JsonValue] = {} if payload is None else {"payload": payload}
+        return cast(dict[str, int | str], self.post(f"/dlq/{event_id}/replay", body))
+
+    def validate_dlq(self, event_id: int, payload: dict[str, JsonValue]) -> dict[str, object]:
+        return cast(dict[str, object], self.post(f"/dlq/{event_id}/validate", {"payload": payload}))
