@@ -83,3 +83,7 @@ expired rows in bounded transactions, while backup tooling creates and validates
 archives. API-key authentication protects data and scoring routes, with the dashboard receiving its
 credential as a read-only Docker secret. Production deployment still needs scheduling, encrypted
 off-site backup storage, a managed secret store, TLS/OIDC authorization, and multi-partition Kafka.
+
+The API exposes separate liveness (`/live`) and readiness (`/ready`) probes. Compose uses readiness
+for the API health check before starting the dashboard. Request middleware adds an `X-Request-ID`
+and records structured method, path, status, and latency fields without logging credentials.

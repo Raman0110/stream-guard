@@ -24,6 +24,14 @@ class HealthOut(BaseModel):
     model_version: str
 
 
+class LiveOut(BaseModel):
+    status: Literal["ok"]
+
+
+class ReadyOut(HealthOut):
+    """Dependency readiness response used by orchestration and operators."""
+
+
 class PipelineMetricsOut(BaseModel):
     window_seconds: int
     readings_in_window: int

@@ -112,6 +112,12 @@ services:
       - "8000:8000"
     volumes:
       - ./models:/app/models:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
     depends_on:
       postgres: {condition: service_healthy}
       migrate: {condition: service_completed_successfully}
@@ -148,7 +154,7 @@ services:
     ports:
       - "8501:8501"
     depends_on:
-      - api
+      api: {condition: service_healthy}
     restart: unless-stopped
 
   producer:

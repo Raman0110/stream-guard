@@ -75,16 +75,39 @@ def seed_reading(engine, sensor="s1", age_s=10.0, anomaly=False, temp=25.0, late
 # ---------- health & docs ----------
 
 
+def test_liveness_does_not_need_database(client):
+    response = client.get("/live")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
 def test_health_ok(client, scorer):
     r = client.get("/health")
     assert r.status_code == 200
     assert r.json() == {"status": "ok", "database": "ok", "model_version": scorer.version}
 
 
+def test_readiness_ok(client, scorer):
+    response = client.get("/ready")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "database": "ok", "model_version": scorer.version}
+
+
+def test_request_id_is_returned_and_can_be_provided(client):
+    response = client.get("/live", headers={"X-Request-ID": "request-123"})
+    assert response.headers["X-Request-ID"] == "request-123"
+
+
 def test_health_503_when_database_down(scorer):
     dead = create_engine("postgresql+psycopg2://x:y@127.0.0.1:1/none")
     with TestClient(create_app(dead, scorer)) as c:
         assert c.get("/health").status_code == 503
+
+
+def test_readiness_503_when_database_down(scorer):
+    dead = create_engine("postgresql+psycopg2://x:y@127.0.0.1:1/none")
+    with TestClient(create_app(dead, scorer)) as c:
+        assert c.get("/ready").status_code == 503
 
 
 def test_openapi_docs_enabled(client):

@@ -187,9 +187,10 @@ dashboard/
 scripts/
   demo.py                guided demo: normal traffic, anomalies, then drift
   load_test.py           throughput and end-to-end latency measurement
+  generate_api_key.py    create a local API secret without printing it
 tests/                   unit, API, and container-backed integration tests
 reports/                 model evaluation and load-test results
-docs/                    architecture and operational walkthrough
+docs/                    architecture, security, and operational runbooks
 ```
 
 ## Processing guarantees
@@ -321,7 +322,9 @@ _Placeholders: run `make demo`, then add captures to `docs/images/` and link the
 
 | Endpoint | Purpose |
 |---|---|
+| `GET /live` | Verify the HTTP process is running |
 | `GET /health` | Verify database connectivity and loaded model version |
+| `GET /ready` | Verify database/model readiness for traffic |
 | `GET /readings/recent?sensor_id=&limit=` | Return recent readings with scores |
 | `GET /anomalies?since=` | Return flagged readings from a selected period |
 | `GET /metrics/pipeline?window_seconds=` | Return throughput, latency, anomaly, and DLQ metrics |
@@ -340,6 +343,10 @@ curl -X POST http://localhost:8000/predict \
 All data, metric, and prediction endpoints require this header. The dashboard receives the same key
 as a read-only Docker secret. See [docs/security.md](docs/security.md) for setup, rotation, and the
 remaining production security boundary.
+
+`/live` is a liveness probe and `/ready` is the dependency-aware readiness probe. Every response
+also includes an `X-Request-ID`; application logs record that ID with method, path, status, and
+duration for request correlation.
 
 ## Drift monitoring
 

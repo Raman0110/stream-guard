@@ -64,3 +64,15 @@ The archive is verified before restore, the confirmation must exactly equal the 
 name, and `pg_restore` uses one transaction so an error cannot leave a partially restored schema.
 Always rehearse restores against a separate non-production database and define recovery-time and
 recovery-point objectives for the actual deployment.
+
+## Operational probes
+
+The API exposes two dependency levels:
+
+- `GET /live` is a process liveness check. It does not contact PostgreSQL or load model state.
+- `GET /ready` checks PostgreSQL connectivity and the loaded model and returns `503` until both are
+  available.
+
+Compose uses `/ready` as the API container health check, and the dashboard waits for the API to be
+healthy before starting. Each response includes an `X-Request-ID`; send your own ID when tracing a
+request across client and structured API logs.

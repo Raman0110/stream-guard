@@ -1,11 +1,15 @@
 """FastAPI application factory and process composition root."""
 
-from collections.abc import AsyncIterator
+import logging
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
+from time import perf_counter
+from uuid import uuid4
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from sqlalchemy import Engine
+from starlette.responses import Response
 
 from api.routers import metrics, prediction, readings, system
 from api.security import require_api_key, validate_auth_config
@@ -13,6 +17,8 @@ from common.config import load_settings
 from common.logging_setup import setup_logging
 from common.tables import connect_from_settings
 from ml.model import Scorer, load_artifact
+
+log = logging.getLogger("api")
 
 
 def create_app(
@@ -54,6 +60,40 @@ def create_app(
         description="Anomaly detection pipeline: readings, anomalies, metrics, drift, scoring.",
         lifespan=lifespan,
     )
+
+    @app.middleware("http")
+    async def request_observability(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        request_id = request.headers.get("X-Request-ID") or uuid4().hex
+        started = perf_counter()
+        try:
+            response = await call_next(request)
+        except Exception:
+            log.exception(
+                "request failed",
+                extra={
+                    "request_id": request_id,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "duration_ms": round((perf_counter() - started) * 1000, 2),
+                },
+            )
+            raise
+        response.headers["X-Request-ID"] = request_id
+        log.info(
+            "request complete",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status_code": response.status_code,
+                "duration_ms": round((perf_counter() - started) * 1000, 2),
+            },
+        )
+        return response
+
     app.state.engine = engine
     app.state.scorer = scorer
     app.state.auth_enabled = False
