@@ -30,6 +30,7 @@ class Settings:
     baseline_features_path: str = "models/baseline_features.csv"
     drift_window_size: int = 1000
     drift_check_interval_seconds: float = 30.0
+    sensor_stale_after_seconds: float = 60.0
     db_pool_size: int = 5
     db_max_overflow: int = 10
     db_pool_timeout_seconds: float = 30.0
@@ -76,6 +77,7 @@ def load_settings() -> Settings:
         baseline_features_path=env.get("BASELINE_FEATURES_PATH", "models/baseline_features.csv"),
         drift_window_size=int(env.get("DRIFT_WINDOW_SIZE", "1000")),
         drift_check_interval_seconds=float(env.get("DRIFT_CHECK_INTERVAL_SECONDS", "30")),
+        sensor_stale_after_seconds=float(env.get("SENSOR_STALE_AFTER_SECONDS", "60")),
         db_pool_size=int(env.get("DB_POOL_SIZE", "5")),
         db_max_overflow=int(env.get("DB_MAX_OVERFLOW", "10")),
         db_pool_timeout_seconds=float(env.get("DB_POOL_TIMEOUT_SECONDS", "30")),

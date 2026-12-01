@@ -7,15 +7,16 @@ from sqlalchemy import Engine, func, select
 
 from api.dependencies import get_engine
 from api.schemas import SensorStatusOut
+from common.config import load_settings
 from common.tables import predictions, readings
 
 router = APIRouter(prefix="/sensors", tags=["data"])
-STALE_AFTER_SECONDS = 60.0
 
 
 @router.get("/status", response_model=list[SensorStatusOut])
 def sensor_status(db: Engine = Depends(get_engine)) -> list[SensorStatusOut]:
     """Return freshness and anomaly summaries for every sensor."""
+    stale_after_seconds = load_settings().sensor_stale_after_seconds
     rank = func.row_number().over(
         partition_by=readings.c.sensor_id,
         order_by=readings.c.ts.desc(),
@@ -62,6 +63,6 @@ def sensor_status(db: Engine = Depends(get_engine)) -> list[SensorStatusOut]:
             last_seen = values["last_seen"]
             freshness = max(0.0, (now - last_seen).total_seconds())
             values["freshness_seconds"] = freshness
-            values["state"] = "stale" if freshness > STALE_AFTER_SECONDS else "active"
+            values["state"] = "stale" if freshness > stale_after_seconds else "active"
             results.append(SensorStatusOut(**values))
         return results
