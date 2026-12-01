@@ -94,8 +94,18 @@ def live_dashboard() -> None:
         else:
             status_frame = pd.DataFrame(sensor_status)
             status_frame["last_seen"] = pd.to_datetime(status_frame["last_seen"], utc=True)
-            status_frame["state"] = status_frame["latest_is_anomaly"].map(
-                {True: "Anomaly", False: "Normal"}
+            status_frame["freshness"] = status_frame["freshness_seconds"].map(
+                lambda seconds: f"{seconds:.0f}s ago"
+            )
+            status_frame["state"] = status_frame.apply(
+                lambda row: (
+                    "Stale"
+                    if row["state"] == "stale"
+                    else "Anomaly"
+                    if row["latest_is_anomaly"]
+                    else "Normal"
+                ),
+                axis=1,
             )
             status_frame["last_seen"] = status_frame["last_seen"].dt.strftime("%H:%M:%S UTC")
             st.dataframe(
@@ -103,6 +113,7 @@ def live_dashboard() -> None:
                     [
                         "sensor_id",
                         "last_seen",
+                        "freshness",
                         "reading_count",
                         "anomaly_count",
                         "latest_anomaly_score",
@@ -114,6 +125,7 @@ def live_dashboard() -> None:
                 column_config={
                     "sensor_id": st.column_config.TextColumn("Sensor"),
                     "last_seen": st.column_config.TextColumn("Last reading"),
+                    "freshness": st.column_config.TextColumn("Freshness"),
                     "reading_count": st.column_config.NumberColumn("Readings"),
                     "anomaly_count": st.column_config.NumberColumn("Anomalies"),
                     "latest_anomaly_score": st.column_config.NumberColumn(

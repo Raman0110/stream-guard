@@ -23,6 +23,8 @@ class SensorStatusOut(BaseModel):
     anomaly_count: int
     latest_anomaly_score: float
     latest_is_anomaly: bool
+    freshness_seconds: float
+    state: Literal["active", "stale"]
 
 
 class HealthOut(BaseModel):

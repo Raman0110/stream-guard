@@ -335,7 +335,7 @@ _Placeholders: run `make demo`, then add captures to `docs/images/` and link the
 | `GET /health` | Verify database connectivity and loaded model version |
 | `GET /ready` | Verify database/model readiness for traffic |
 | `GET /readings/recent?sensor_id=&limit=` | Return recent readings with scores |
-| `GET /sensors/status` | Return freshness and anomaly summaries for each sensor |
+| `GET /sensors/status` | Return freshness and anomaly summaries for each sensor (`stale` after 60 seconds) |
 | `GET /anomalies?since=` | Return flagged readings from a selected period |
 | `GET /metrics/pipeline?window_seconds=` | Return throughput, latency, anomaly, and DLQ metrics |
 | `GET /metrics/drift` | Return the newest KS/PSI result for every feature |

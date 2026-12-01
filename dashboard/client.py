@@ -47,6 +47,8 @@ class SensorStatusResponse(TypedDict):
     anomaly_count: int
     latest_anomaly_score: float
     latest_is_anomaly: bool
+    freshness_seconds: float
+    state: str
 
 
 class DriftFeatureResponse(TypedDict):

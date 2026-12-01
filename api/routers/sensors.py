@@ -1,5 +1,7 @@
 """Sensor-level health and freshness routes."""
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import Engine, func, select
 
@@ -8,6 +10,7 @@ from api.schemas import SensorStatusOut
 from common.tables import predictions, readings
 
 router = APIRouter(prefix="/sensors", tags=["data"])
+STALE_AFTER_SECONDS = 60.0
 
 
 @router.get("/status", response_model=list[SensorStatusOut])
@@ -51,5 +54,14 @@ def sensor_status(db: Engine = Depends(get_engine)) -> list[SensorStatusOut]:
         .where(latest.c.recency_rank == 1)
         .order_by(latest.c.sensor_id)
     )
+    now = datetime.now(UTC)
     with db.connect() as conn:
-        return [SensorStatusOut(**row._mapping) for row in conn.execute(stmt)]
+        results = []
+        for row in conn.execute(stmt):
+            values = dict(row._mapping)
+            last_seen = values["last_seen"]
+            freshness = max(0.0, (now - last_seen).total_seconds())
+            values["freshness_seconds"] = freshness
+            values["state"] = "stale" if freshness > STALE_AFTER_SECONDS else "active"
+            results.append(SensorStatusOut(**values))
+        return results
