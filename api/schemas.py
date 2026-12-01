@@ -16,6 +16,15 @@ class ReadingOut(BaseModel):
     is_anomaly: bool
 
 
+class SensorStatusOut(BaseModel):
+    sensor_id: str
+    last_seen: datetime
+    reading_count: int
+    anomaly_count: int
+    latest_anomaly_score: float
+    latest_is_anomaly: bool
+
+
 class HealthOut(BaseModel):
     model_config = ConfigDict(protected_namespaces=())  # allow the field name `model_version`
 

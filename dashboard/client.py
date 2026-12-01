@@ -40,6 +40,15 @@ class ReadingResponse(TypedDict):
     is_anomaly: bool
 
 
+class SensorStatusResponse(TypedDict):
+    sensor_id: str
+    last_seen: str
+    reading_count: int
+    anomaly_count: int
+    latest_anomaly_score: float
+    latest_is_anomaly: bool
+
+
 class DriftFeatureResponse(TypedDict):
     feature: str
     ks_statistic: float
@@ -109,6 +118,9 @@ class StreamGuardAPI:
 
     def readings(self, limit: int = 500) -> list[ReadingResponse]:
         return cast(list[ReadingResponse], self.get("/readings/recent", limit=limit))
+
+    def sensor_status(self) -> list[SensorStatusResponse]:
+        return cast(list[SensorStatusResponse], self.get("/sensors/status"))
 
     def anomalies(self, limit: int = 100) -> list[ReadingResponse]:
         return cast(list[ReadingResponse], self.get("/anomalies", limit=limit))

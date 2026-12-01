@@ -56,6 +56,7 @@ def live_dashboard() -> None:
         metrics = api.metrics()
         frame = readings_frame(api.readings(history_size))
         drift = api.drift()
+        sensor_status = api.sensor_status()
     except requests.RequestException as exc:
         st.error(f"The StreamGuard API is unavailable at {API_URL}: {exc}")
         return
@@ -73,6 +74,54 @@ def live_dashboard() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+    with st.container(border=True):
+        st.markdown(
+            """
+            <div class="sg-panel-head">
+                <div>
+                    <div class="sg-panel-title">Sensor health</div>
+                    <div class="sg-panel-note">
+                        Freshness and cumulative anomaly activity by sensor
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if not sensor_status:
+            st.info("Waiting for sensor activity.")
+        else:
+            status_frame = pd.DataFrame(sensor_status)
+            status_frame["last_seen"] = pd.to_datetime(status_frame["last_seen"], utc=True)
+            status_frame["state"] = status_frame["latest_is_anomaly"].map(
+                {True: "Anomaly", False: "Normal"}
+            )
+            status_frame["last_seen"] = status_frame["last_seen"].dt.strftime("%H:%M:%S UTC")
+            st.dataframe(
+                status_frame[
+                    [
+                        "sensor_id",
+                        "last_seen",
+                        "reading_count",
+                        "anomaly_count",
+                        "latest_anomaly_score",
+                        "state",
+                    ]
+                ],
+                hide_index=True,
+                use_container_width=True,
+                column_config={
+                    "sensor_id": st.column_config.TextColumn("Sensor"),
+                    "last_seen": st.column_config.TextColumn("Last reading"),
+                    "reading_count": st.column_config.NumberColumn("Readings"),
+                    "anomaly_count": st.column_config.NumberColumn("Anomalies"),
+                    "latest_anomaly_score": st.column_config.NumberColumn(
+                        "Latest score", format="%.3f"
+                    ),
+                    "state": st.column_config.TextColumn("Latest state"),
+                },
+            )
 
     columns = st.columns(4)
     columns[0].metric("Throughput", f"{metrics['throughput_per_sec']:.1f}/s")

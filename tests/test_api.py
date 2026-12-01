@@ -115,7 +115,7 @@ def test_openapi_docs_enabled(client):
     paths = client.get("/openapi.json").json()["paths"]
     for p in ("/health", "/readings/recent", "/anomalies", "/metrics/pipeline",
               "/metrics/drift", "/predict", "/dlq", "/dlq/{event_id}/replay",
-              "/dlq/{event_id}/validate"):  # fmt: skip
+              "/dlq/{event_id}/validate", "/sensors/status"):  # fmt: skip
         assert p in paths
 
 
@@ -136,6 +136,7 @@ def test_health_remains_available_without_authentication(engine, scorer):
         ("get", "/dlq"),
         ("post", "/predict"),
         ("post", "/dlq/1/validate"),
+        ("get", "/sensors/status"),
     ],
 )
 def test_protected_routes_reject_missing_key(engine, scorer, method, path):
