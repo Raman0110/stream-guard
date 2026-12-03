@@ -28,7 +28,12 @@ def health(db: Engine = Depends(get_engine), model: Scorer = Depends(get_scorer)
     except Exception as exc:
         log.error("health check failed", extra={"error": str(exc)})
         raise HTTPException(status_code=503, detail="database unavailable") from exc
-    return HealthOut(status="ok", database="ok", model_version=model.version)
+    return HealthOut(
+        status="ok",
+        database="ok",
+        model_version=model.version,
+        anomaly_threshold=model.artifact.threshold,
+    )
 
 
 @router.get("/ready", response_model=ReadyOut)
@@ -40,4 +45,9 @@ def ready(db: Engine = Depends(get_engine), model: Scorer = Depends(get_scorer))
     except Exception as exc:
         log.warning("readiness check failed", extra={"error": str(exc)})
         raise HTTPException(status_code=503, detail="database unavailable") from exc
-    return ReadyOut(status="ok", database="ok", model_version=model.version)
+    return ReadyOut(
+        status="ok",
+        database="ok",
+        model_version=model.version,
+        anomaly_threshold=model.artifact.threshold,
+    )

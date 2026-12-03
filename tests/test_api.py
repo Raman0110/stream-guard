@@ -84,13 +84,23 @@ def test_liveness_does_not_need_database(client):
 def test_health_ok(client, scorer):
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "database": "ok", "model_version": scorer.version}
+    assert r.json() == {
+        "status": "ok",
+        "database": "ok",
+        "model_version": scorer.version,
+        "anomaly_threshold": scorer.artifact.threshold,
+    }
 
 
 def test_readiness_ok(client, scorer):
     response = client.get("/ready")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "database": "ok", "model_version": scorer.version}
+    assert response.json() == {
+        "status": "ok",
+        "database": "ok",
+        "model_version": scorer.version,
+        "anomaly_threshold": scorer.artifact.threshold,
+    }
 
 
 def test_request_id_is_returned_and_can_be_provided(client):

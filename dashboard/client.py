@@ -17,6 +17,7 @@ class HealthResponse(TypedDict):
     status: str
     database: str
     model_version: str
+    anomaly_threshold: float
 
 
 class PipelineMetricsResponse(TypedDict):

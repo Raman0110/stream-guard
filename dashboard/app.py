@@ -170,6 +170,7 @@ def live_dashboard() -> None:
             <strong>{metrics['readings_total']:,}</strong> readings processed &nbsp;·&nbsp;
             median latency <strong>{format_latency(metrics['latency_p50_s'])}</strong> &nbsp;·&nbsp;
             model <strong>{escape(health['model_version'])}</strong> &nbsp;·&nbsp;
+            threshold <strong>{health['anomaly_threshold']:.3f}</strong> &nbsp;·&nbsp;
             60-second metrics window
         </div>
         """,

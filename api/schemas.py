@@ -45,6 +45,7 @@ class HealthOut(BaseModel):
     status: Literal["ok"]
     database: Literal["ok"]
     model_version: str
+    anomaly_threshold: float
 
 
 class LiveOut(BaseModel):
