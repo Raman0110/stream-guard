@@ -39,6 +39,13 @@ class SensorSummaryOut(BaseModel):
     latest_reading_at: datetime
 
 
+class AlertOut(BaseModel):
+    code: str
+    severity: Literal["warning", "critical"]
+    message: str
+    sensor_id: str | None = None
+
+
 class HealthOut(BaseModel):
     model_config = ConfigDict(protected_namespaces=())  # allow the field name `model_version`
 

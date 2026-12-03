@@ -64,6 +64,13 @@ class SensorSummaryResponse(TypedDict):
     latest_reading_at: str
 
 
+class AlertResponse(TypedDict):
+    code: str
+    severity: str
+    message: str
+    sensor_id: str | None
+
+
 class DriftFeatureResponse(TypedDict):
     feature: str
     ks_statistic: float
@@ -139,6 +146,9 @@ class StreamGuardAPI:
 
     def sensor_summary(self, sensor_id: str) -> SensorSummaryResponse:
         return cast(SensorSummaryResponse, self.get(f"/sensors/{sensor_id}/summary"))
+
+    def alerts(self) -> list[AlertResponse]:
+        return cast(list[AlertResponse], self.get("/alerts"))
 
     def anomalies(self, limit: int = 100) -> list[ReadingResponse]:
         return cast(list[ReadingResponse], self.get("/anomalies", limit=limit))

@@ -60,6 +60,7 @@ def live_dashboard() -> None:
         sensor_summary = (
             None if selected_sensor == "All sensors" else api.sensor_summary(selected_sensor)
         )
+        alerts = api.alerts()
     except requests.RequestException as exc:
         st.error(f"The StreamGuard API is unavailable at {API_URL}: {exc}")
         return
@@ -77,6 +78,10 @@ def live_dashboard() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+    if alerts:
+        alert_text = "  ·  ".join(alert["message"] for alert in alerts)
+        st.warning(f"Attention needed: {alert_text}")
 
     with st.container(border=True):
         st.markdown(
@@ -205,6 +210,18 @@ def live_dashboard() -> None:
                     telemetry_figure(chart_frame),
                     use_container_width=True,
                     config={"displayModeBar": False, "scrollZoom": False},
+                )
+                export_name = (
+                    "streamguard-readings.csv"
+                    if selected_sensor == "All sensors"
+                    else f"streamguard-{selected_sensor}.csv"
+                )
+                st.download_button(
+                    "Download readings CSV",
+                    data=chart_frame.to_csv(index=False).encode("utf-8"),
+                    file_name=export_name,
+                    mime="text/csv",
+                    use_container_width=True,
                 )
 
     with alert_column:
