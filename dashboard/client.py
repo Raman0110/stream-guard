@@ -51,6 +51,18 @@ class SensorStatusResponse(TypedDict):
     state: str
 
 
+class SensorSummaryResponse(TypedDict):
+    sensor_id: str
+    reading_count: int
+    anomaly_count: int
+    anomaly_rate: float
+    average_temperature: float
+    average_humidity: float
+    average_vibration: float
+    peak_anomaly_score: float
+    latest_reading_at: str
+
+
 class DriftFeatureResponse(TypedDict):
     feature: str
     ks_statistic: float
@@ -123,6 +135,9 @@ class StreamGuardAPI:
 
     def sensor_status(self) -> list[SensorStatusResponse]:
         return cast(list[SensorStatusResponse], self.get("/sensors/status"))
+
+    def sensor_summary(self, sensor_id: str) -> SensorSummaryResponse:
+        return cast(SensorSummaryResponse, self.get(f"/sensors/{sensor_id}/summary"))
 
     def anomalies(self, limit: int = 100) -> list[ReadingResponse]:
         return cast(list[ReadingResponse], self.get("/anomalies", limit=limit))

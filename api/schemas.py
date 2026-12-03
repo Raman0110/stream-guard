@@ -27,6 +27,18 @@ class SensorStatusOut(BaseModel):
     state: Literal["active", "stale"]
 
 
+class SensorSummaryOut(BaseModel):
+    sensor_id: str
+    reading_count: int
+    anomaly_count: int
+    anomaly_rate: float
+    average_temperature: float
+    average_humidity: float
+    average_vibration: float
+    peak_anomaly_score: float
+    latest_reading_at: datetime
+
+
 class HealthOut(BaseModel):
     model_config = ConfigDict(protected_namespaces=())  # allow the field name `model_version`
 

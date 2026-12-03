@@ -57,6 +57,9 @@ def live_dashboard() -> None:
         frame = readings_frame(api.readings(history_size))
         drift = api.drift()
         sensor_status = api.sensor_status()
+        sensor_summary = (
+            None if selected_sensor == "All sensors" else api.sensor_summary(selected_sensor)
+        )
     except requests.RequestException as exc:
         st.error(f"The StreamGuard API is unavailable at {API_URL}: {exc}")
         return
@@ -134,6 +137,26 @@ def live_dashboard() -> None:
                     "state": st.column_config.TextColumn("Latest state"),
                 },
             )
+
+    if sensor_summary is not None:
+        with st.container(border=True):
+            st.markdown(
+                f"""
+                <div class="sg-panel-head">
+                    <div>
+                        <div class="sg-panel-title">{escape(selected_sensor)} summary</div>
+                        <div class="sg-panel-note">Aggregate readings and anomaly behaviour</div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            summary_columns = st.columns(5)
+            summary_columns[0].metric("Readings", f"{sensor_summary['reading_count']:,}")
+            summary_columns[1].metric("Anomaly rate", f"{sensor_summary['anomaly_rate']:.1%}")
+            summary_columns[2].metric("Avg temp", f"{sensor_summary['average_temperature']:.1f} °C")
+            summary_columns[3].metric("Avg humidity", f"{sensor_summary['average_humidity']:.1f}%")
+            summary_columns[4].metric("Peak score", f"{sensor_summary['peak_anomaly_score']:.3f}")
 
     columns = st.columns(4)
     columns[0].metric("Throughput", f"{metrics['throughput_per_sec']:.1f}/s")
