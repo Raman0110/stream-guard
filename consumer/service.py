@@ -7,6 +7,7 @@ from confluent_kafka import Consumer, Message
 from sqlalchemy import Engine
 
 from common.config import Settings
+from common.data_quality import category_for_error
 from common.kafka_utils import ensure_topics
 from common.schema import SensorReading
 from consumer import db
@@ -96,13 +97,20 @@ class ConsumerService:
         invalid: list[db.DeadLetter] = []
         for message in messages:
             raw = message.value() or b""
-            reading, error = parse_message(raw)
+            reading, error = parse_message(raw, getattr(self.cfg, "sensor_validation_rules", {}))
             if reading is not None:
                 valid.append(reading)
                 continue
 
             assert error is not None
-            invalid.append(db.DeadLetter(raw, error, message.key()))
+            invalid.append(
+                db.DeadLetter(
+                    raw,
+                    error,
+                    message.key(),
+                    category=category_for_error(error),
+                )
+            )
 
         existing = db.load_existing_reading_keys(self.engine, valid)
         seen = set(existing)

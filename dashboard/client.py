@@ -71,6 +71,18 @@ class AlertResponse(TypedDict):
     sensor_id: str | None
 
 
+class DataQualityBucketResponse(TypedDict):
+    bucket: str
+    category: str
+    count: int
+
+
+class DataQualityResponse(TypedDict):
+    window_hours: int
+    total_invalid: int
+    buckets: list[DataQualityBucketResponse]
+
+
 class DriftFeatureResponse(TypedDict):
     feature: str
     ks_statistic: float
@@ -149,6 +161,9 @@ class StreamGuardAPI:
 
     def alerts(self) -> list[AlertResponse]:
         return cast(list[AlertResponse], self.get("/alerts"))
+
+    def data_quality(self, hours: int = 24) -> DataQualityResponse:
+        return cast(DataQualityResponse, self.get("/metrics/data-quality", hours=hours))
 
     def anomalies(self, limit: int = 100) -> list[ReadingResponse]:
         return cast(list[ReadingResponse], self.get("/anomalies", limit=limit))

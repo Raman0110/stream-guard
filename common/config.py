@@ -4,8 +4,9 @@ Every service imports `load_settings()` instead of calling os.environ itself,
 so defaults and variable names live in exactly one place.
 """
 
+import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
 
@@ -31,6 +32,7 @@ class Settings:
     drift_window_size: int = 1000
     drift_check_interval_seconds: float = 30.0
     sensor_stale_after_seconds: float = 60.0
+    sensor_validation_rules: dict[str, dict[str, dict[str, float]]] = field(default_factory=dict)
     db_pool_size: int = 5
     db_max_overflow: int = 10
     db_pool_timeout_seconds: float = 30.0
@@ -78,6 +80,7 @@ def load_settings() -> Settings:
         drift_window_size=int(env.get("DRIFT_WINDOW_SIZE", "1000")),
         drift_check_interval_seconds=float(env.get("DRIFT_CHECK_INTERVAL_SECONDS", "30")),
         sensor_stale_after_seconds=float(env.get("SENSOR_STALE_AFTER_SECONDS", "60")),
+        sensor_validation_rules=_load_sensor_rules(env.get("SENSOR_VALIDATION_RULES", "{}")),
         db_pool_size=int(env.get("DB_POOL_SIZE", "5")),
         db_max_overflow=int(env.get("DB_MAX_OVERFLOW", "10")),
         db_pool_timeout_seconds=float(env.get("DB_POOL_TIMEOUT_SECONDS", "30")),
@@ -99,6 +102,16 @@ def _as_bool(value: str) -> bool:
     if normalized in {"0", "false", "no", "off"}:
         return False
     raise ValueError(f"invalid boolean value: {value!r}")
+
+
+def _load_sensor_rules(value: str) -> dict[str, dict[str, dict[str, float]]]:
+    try:
+        raw = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise ValueError("SENSOR_VALIDATION_RULES must be valid JSON") from exc
+    if not isinstance(raw, dict):
+        raise ValueError("SENSOR_VALIDATION_RULES must be a JSON object")
+    return raw
 
 
 def _load_api_key(env: os._Environ[str]) -> str:

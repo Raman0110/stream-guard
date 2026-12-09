@@ -35,3 +35,12 @@ def test_missing_field_reports_field():
 def test_binary_garbage():
     reading, error = parse_message(b"\xff\xfe\x00")
     assert reading is None and error
+
+
+def test_sensor_specific_rule_rejects_reading():
+    reading, error = parse_message(
+        json.dumps({**GOOD, "sensor_id": "sensor-1", "temperature": 90}).encode(),
+        {"sensor-1": {"temperature": {"max": 80}}},
+    )
+    assert reading is None
+    assert error is not None and error.startswith("sensor_rule.temperature")

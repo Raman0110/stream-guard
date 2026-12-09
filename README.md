@@ -341,6 +341,7 @@ _Placeholders: run `make demo`, then add captures to `docs/images/` and link the
 | `GET /anomalies?since=` | Return flagged readings from a selected period |
 | `GET /metrics/pipeline?window_seconds=` | Return throughput, latency, anomaly, and DLQ metrics |
 | `GET /metrics/drift` | Return the newest KS/PSI result for every feature |
+| `GET /metrics/data-quality?hours=` | Return categorized invalid-message counts by hour |
 | `POST /predict` | Score one reading without storing it |
 
 Example prediction:
@@ -355,6 +356,15 @@ curl -X POST http://localhost:8000/predict \
 All data, metric, and prediction endpoints require this header. The dashboard receives the same key
 as a read-only Docker secret. See [docs/security.md](docs/security.md) for setup, rotation, and the
 remaining production security boundary.
+
+Sensor-specific validation rules can be supplied as JSON through `SENSOR_VALIDATION_RULES`:
+
+```bash
+SENSOR_VALIDATION_RULES='{"sensor-1":{"temperature":{"max":80},"vibration":{"max":10}}}'
+```
+
+Rules support exact sensor IDs or `*` and optional `min`/`max` bounds for temperature, humidity,
+and vibration. Invalid events are categorized and remain available through the DLQ workflow.
 
 `/live` is a liveness probe and `/ready` is the dependency-aware readiness probe. Every response
 also includes an `X-Request-ID`; application logs record that ID with method, path, status, and

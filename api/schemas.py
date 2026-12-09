@@ -46,6 +46,18 @@ class AlertOut(BaseModel):
     sensor_id: str | None = None
 
 
+class DataQualityBucketOut(BaseModel):
+    bucket: datetime
+    category: str
+    count: int
+
+
+class DataQualityOut(BaseModel):
+    window_hours: int
+    total_invalid: int
+    buckets: list[DataQualityBucketOut]
+
+
 class HealthOut(BaseModel):
     model_config = ConfigDict(protected_namespaces=())  # allow the field name `model_version`
 

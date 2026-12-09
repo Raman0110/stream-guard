@@ -6,10 +6,42 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import Engine, func, select
 
 from api.dependencies import get_engine
-from api.schemas import DriftFeatureOut, DriftOut, PipelineMetricsOut
+from api.schemas import (
+    DataQualityBucketOut,
+    DataQualityOut,
+    DriftFeatureOut,
+    DriftOut,
+    PipelineMetricsOut,
+)
 from common.tables import dlq_events, drift_metrics, predictions, readings
 
 router = APIRouter(tags=["metrics"])
+
+
+@router.get("/metrics/data-quality", response_model=DataQualityOut)
+def data_quality(
+    hours: int = Query(24, ge=1, le=168, description="Look-back window in hours"),
+    db: Engine = Depends(get_engine),
+) -> DataQualityOut:
+    """Return categorized invalid-message counts in hourly buckets."""
+    cutoff = func.now() - timedelta(hours=hours)
+    stmt = (
+        select(
+            func.date_trunc("hour", dlq_events.c.received_at).label("bucket"),
+            dlq_events.c.category,
+            func.count().label("count"),
+        )
+        .where(dlq_events.c.received_at >= cutoff)
+        .group_by("bucket", dlq_events.c.category)
+        .order_by("bucket", dlq_events.c.category)
+    )
+    with db.connect() as conn:
+        buckets = [DataQualityBucketOut(**row._mapping) for row in conn.execute(stmt)]
+    return DataQualityOut(
+        window_hours=hours,
+        total_invalid=sum(bucket.count for bucket in buckets),
+        buckets=buckets,
+    )
 
 
 @router.get("/metrics/pipeline", response_model=PipelineMetricsOut)

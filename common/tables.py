@@ -59,6 +59,7 @@ dlq_events = Table(
     Column("received_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
     Column("raw_payload", Text, nullable=False),
     Column("error", Text, nullable=False),
+    Column("category", String(64), nullable=False, server_default="schema_violation"),
     Column("replayed_at", DateTime(timezone=True), nullable=True),
     Column("replay_attempts", Integer, nullable=False, server_default="0"),
     Column("replay_last_error", Text, nullable=True),

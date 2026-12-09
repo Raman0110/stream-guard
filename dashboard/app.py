@@ -60,6 +60,7 @@ def live_dashboard() -> None:
             None if selected_sensor == "All sensors" else api.sensor_summary(selected_sensor)
         )
         alerts = api.alerts()
+        data_quality = api.data_quality(hours=24)
     except requests.RequestException as exc:
         st.error(f"The StreamGuard API is unavailable at {API_URL}: {exc}")
         return
@@ -85,6 +86,31 @@ def live_dashboard() -> None:
     if alerts:
         alert_text = "  ·  ".join(alert["message"] for alert in alerts)
         st.warning(f"Attention needed: {alert_text}")
+
+    with st.container(border=True):
+        st.markdown(
+            """
+            <div class="sg-panel-head">
+                <div>
+                    <div class="sg-panel-title">Data quality</div>
+                    <div class="sg-panel-note">
+                        Invalid-message categories over the last 24 hours
+                    </div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if not data_quality["buckets"]:
+            st.success("No invalid messages in the selected window.")
+        else:
+            quality_frame = pd.DataFrame(data_quality["buckets"])
+            quality_frame["bucket"] = pd.to_datetime(quality_frame["bucket"], utc=True)
+            chart = quality_frame.pivot(index="bucket", columns="category", values="count").fillna(
+                0
+            )
+            st.bar_chart(chart, use_container_width=True)
+            st.caption(f"{data_quality['total_invalid']:,} invalid message(s) categorized")
 
     with st.container(border=True):
         st.markdown(

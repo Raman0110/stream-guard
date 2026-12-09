@@ -126,7 +126,7 @@ def test_openapi_docs_enabled(client):
     for p in ("/health", "/readings/recent", "/anomalies", "/metrics/pipeline",
               "/metrics/drift", "/predict", "/dlq", "/dlq/{event_id}/replay",
               "/dlq/{event_id}/validate", "/sensors/status",
-              "/sensors/{sensor_id}/summary", "/alerts"):  # fmt: skip
+              "/sensors/{sensor_id}/summary", "/alerts", "/metrics/data-quality"):  # fmt: skip
         assert p in paths
 
 
@@ -150,6 +150,7 @@ def test_health_remains_available_without_authentication(engine, scorer):
         ("get", "/sensors/status"),
         ("get", "/sensors/sensor-1/summary"),
         ("get", "/alerts"),
+        ("get", "/metrics/data-quality"),
     ],
 )
 def test_protected_routes_reject_missing_key(engine, scorer, method, path):

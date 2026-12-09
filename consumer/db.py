@@ -18,6 +18,7 @@ class DeadLetter:
     raw_payload: bytes
     error: str
     source_key: bytes | None
+    category: str = "schema_violation"
 
 
 @dataclass(frozen=True)
@@ -149,6 +150,7 @@ def persist_batch(
                     {
                         "raw_payload": item.raw_payload.decode("utf-8", errors="replace"),
                         "error": item.error,
+                        "category": item.category,
                     }
                     for item in dead_letters
                 ],

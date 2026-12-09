@@ -75,6 +75,12 @@ def upgrade() -> None:
             ),
             sa.Column("raw_payload", sa.Text(), nullable=False),
             sa.Column("error", sa.Text(), nullable=False),
+            sa.Column(
+                "category",
+                sa.String(length=64),
+                server_default="schema_violation",
+                nullable=False,
+            ),
             sa.Column("replayed_at", sa.DateTime(timezone=True), nullable=True),
             sa.Column("replay_attempts", sa.Integer(), server_default=sa.text("0"), nullable=False),
             sa.Column("replay_last_error", sa.Text(), nullable=True),
