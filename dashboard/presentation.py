@@ -117,6 +117,37 @@ def telemetry_figure(frame: pd.DataFrame) -> go.Figure:
     return figure
 
 
+def sensor_comparison_figure(frame: pd.DataFrame) -> go.Figure:
+    """Plot anomaly-score trends for comparing sensors in one view."""
+    figure = go.Figure()
+    colors = ["#67a9cf", "#65b891", "#d9a35f", "#a78bca", "#cf7f7f"]
+    for index, sensor_id in enumerate(sorted(frame["sensor_id"].unique().tolist())):
+        sensor_frame = frame.loc[frame["sensor_id"] == sensor_id]
+        figure.add_trace(
+            go.Scatter(
+                x=sensor_frame["ts"],
+                y=sensor_frame["anomaly_score"],
+                mode="lines",
+                name=sensor_id,
+                line={"color": colors[index % len(colors)], "width": 1.8},
+                hovertemplate=f"{sensor_id}<br>%{{y:.3f}}<br>%{{x|%H:%M:%S}}<extra></extra>",
+            )
+        )
+    figure.update_layout(
+        height=260,
+        margin={"l": 16, "r": 12, "t": 12, "b": 10},
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font={"color": "#9aa6b2", "family": "Inter, Segoe UI, sans-serif", "size": 12},
+        hovermode="x unified",
+        legend={"orientation": "h", "x": 0, "y": 1.1, "font": {"size": 11}},
+        uirevision="comparison|" + "|".join(sorted(frame["sensor_id"].unique().tolist())),
+    )
+    figure.update_yaxes(title_text="Score", gridcolor="#252d36")
+    figure.update_xaxes(gridcolor="#252d36", linecolor="#303a45", tickformat="%H:%M:%S")
+    return figure
+
+
 def render_drift(drift: DriftResponse) -> None:
     status = drift["status"]
     if status == "no_data":

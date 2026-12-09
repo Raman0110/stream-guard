@@ -2,7 +2,7 @@
 
 import json
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from html import escape
 from pathlib import Path
 from typing import cast
@@ -16,13 +16,13 @@ from dashboard.presentation import (
     format_latency,
     readings_frame,
     render_drift,
+    sensor_comparison_figure,
     telemetry_figure,
 )
 from dashboard.sidebar import render_sidebar
 from dashboard.theme import configure_page
 
 API_URL = os.getenv("API_URL", "http://localhost:8000")
-REFRESH_SECONDS = int(os.getenv("DASHBOARD_REFRESH_SECONDS", "2"))
 
 
 def load_api_key() -> str:
@@ -46,10 +46,9 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
-selected_sensor, history_size = render_sidebar(api)
+selected_sensor, history_size, time_range_hours = render_sidebar(api)
 
 
-@st.fragment(run_every=f"{REFRESH_SECONDS}s")
 def live_dashboard() -> None:
     try:
         health = api.health()
@@ -65,7 +64,11 @@ def live_dashboard() -> None:
         st.error(f"The StreamGuard API is unavailable at {API_URL}: {exc}")
         return
 
-    updated_at = datetime.now(UTC).strftime("%H:%M:%S UTC")
+    refreshed_at = datetime.now(UTC)
+    st.session_state["last_refreshed_at"] = refreshed_at
+    updated_at = refreshed_at.strftime("%H:%M:%S UTC")
+    if st.session_state.pop("refresh_notice", False):
+        st.success(f"Data refreshed at {updated_at}.")
     st.markdown(
         f"""
         <div class="sg-runtime">
@@ -73,7 +76,7 @@ def live_dashboard() -> None:
                 <span class="sg-dot"></span>
                 <span class="sg-runtime-label">Pipeline operational</span>
             </div>
-            <div class="sg-runtime-meta">Updated {updated_at}</div>
+            <div class="sg-runtime-meta">Last refreshed {updated_at}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -176,11 +179,16 @@ def live_dashboard() -> None:
             median latency <strong>{format_latency(metrics['latency_p50_s'])}</strong> &nbsp;·&nbsp;
             model <strong>{escape(health['model_version'])}</strong> &nbsp;·&nbsp;
             threshold <strong>{health['anomaly_threshold']:.3f}</strong> &nbsp;·&nbsp;
-            60-second metrics window
+            {time_range_hours:g}-hour telemetry window
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+    window_frame = frame
+    if not frame.empty:
+        cutoff = datetime.now(UTC) - timedelta(hours=time_range_hours)
+        window_frame = cast(pd.DataFrame, frame.loc[frame["ts"] >= cutoff])
 
     chart_column, alert_column = st.columns([2.2, 1])
     with chart_column:
@@ -197,11 +205,11 @@ def live_dashboard() -> None:
                 """,
                 unsafe_allow_html=True,
             )
-            chart_frame = frame
+            chart_frame = window_frame
             if selected_sensor != "All sensors" and not frame.empty:
                 chart_frame = cast(
                     pd.DataFrame,
-                    frame.loc[frame["sensor_id"] == selected_sensor],
+                    chart_frame.loc[chart_frame["sensor_id"] == selected_sensor],
                 )
             if chart_frame.empty:
                 st.info("Waiting for sensor readings.")
@@ -224,6 +232,31 @@ def live_dashboard() -> None:
                     use_container_width=True,
                 )
 
+    if selected_sensor == "All sensors" and not frame.empty:
+        with st.container(border=True):
+            st.markdown(
+                """
+                <div class="sg-panel-head">
+                    <div>
+                        <div class="sg-panel-title">Sensor comparison</div>
+                        <div class="sg-panel-note">
+                            Anomaly score trends across sensors in the selected window
+                        </div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            comparison_frame = window_frame
+            if comparison_frame.empty:
+                st.info("No readings in the selected time range.")
+            else:
+                st.plotly_chart(
+                    sensor_comparison_figure(comparison_frame),
+                    use_container_width=True,
+                    config={"displayModeBar": False, "scrollZoom": False},
+                )
+
     with alert_column:
         with st.container(border=True):
             st.markdown(
@@ -237,9 +270,9 @@ def live_dashboard() -> None:
                 """,
                 unsafe_allow_html=True,
             )
-            alert_frame = cast(pd.DataFrame, frame.loc[frame["is_anomaly"]]).sort_values(
-                by="ts", ascending=False
-            )
+            alert_frame = cast(
+                pd.DataFrame, window_frame.loc[window_frame["is_anomaly"]]
+            ).sort_values(by="ts", ascending=False)
             if alert_frame.empty:
                 st.markdown(
                     """

@@ -6,7 +6,7 @@ import streamlit as st
 from dashboard.client import StreamGuardAPI
 
 
-def render_sidebar(api: StreamGuardAPI) -> tuple[str, int]:
+def render_sidebar(api: StreamGuardAPI) -> tuple[str, int, float]:
     with st.sidebar:
         st.markdown(
             """
@@ -34,10 +34,23 @@ def render_sidebar(api: StreamGuardAPI) -> tuple[str, int]:
             100,
             help="Number of recent readings requested from the API.",
         )
-        st.caption(f"Showing up to {history_size:,} recent readings · auto-refresh enabled")
+        time_range_hours = st.selectbox(
+            "Time range",
+            options=[0.25, 1.0, 6.0, 24.0],
+            format_func=lambda hours: {
+                0.25: "Last 15 minutes",
+                1.0: "Last hour",
+                6.0: "Last 6 hours",
+                24.0: "Last 24 hours",
+            }[hours],
+        )
+        st.caption(f"Showing up to {history_size:,} recent readings")
+        if st.button("Refresh data", use_container_width=True):
+            st.session_state["refresh_notice"] = True
+            st.rerun()
         st.divider()
         _render_prediction_form(api)
-    return selected_sensor, history_size
+    return selected_sensor, history_size, time_range_hours
 
 
 def _render_prediction_form(api: StreamGuardAPI) -> None:
