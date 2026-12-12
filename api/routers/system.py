@@ -1,6 +1,7 @@
 """System health routes."""
 
 import logging
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import Engine, text
@@ -33,6 +34,7 @@ def health(db: Engine = Depends(get_engine), model: Scorer = Depends(get_scorer)
         database="ok",
         model_version=model.version,
         anomaly_threshold=model.artifact.threshold,
+        model_trained_at=datetime.fromisoformat(model.artifact.metadata["trained_at"]),
     )
 
 
@@ -50,4 +52,5 @@ def ready(db: Engine = Depends(get_engine), model: Scorer = Depends(get_scorer))
         database="ok",
         model_version=model.version,
         anomaly_threshold=model.artifact.threshold,
+        model_trained_at=datetime.fromisoformat(model.artifact.metadata["trained_at"]),
     )

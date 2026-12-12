@@ -369,6 +369,26 @@ SENSOR_VALIDATION_RULES='{"sensor-1":{"temperature":{"max":80},"vibration":{"max
 Rules support exact sensor IDs or `*` and optional `min`/`max` bounds for temperature, humidity,
 and vibration. Invalid events are categorized and remain available through the DLQ workflow.
 
+Alert webhooks are disabled by default. To enable optional notifications for newly created alerts,
+set `ALERT_WEBHOOK_ENABLED=true` and provide `ALERT_WEBHOOK_URL`. Alert state is still persisted
+locally even when webhook delivery is disabled or unavailable.
+
+## Model lifecycle
+
+The active model artifact stores its version, training timestamp, algorithm, threshold, feature
+configuration, training sample count, and data statistics. The API exposes the version, threshold,
+and training date through `/health` and `/ready`.
+
+Controlled retraining requires both confirmed drift in the database and an explicit confirmation:
+
+```bash
+python -m scripts.retrain_model --confirm
+```
+
+The command evaluates a candidate against the current model on the same test set and only promotes
+the candidate when its F1 score is not worse. A failed comparison leaves the active artifact
+unchanged. Restart the API and consumer after a successful promotion so they load the new artifact.
+
 `/live` is a liveness probe and `/ready` is the dependency-aware readiness probe. Every response
 also includes an `X-Request-ID`; application logs record that ID with method, path, status, and
 duration for request correlation.

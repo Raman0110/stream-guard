@@ -68,6 +68,7 @@ def live_dashboard() -> None:
     refreshed_at = datetime.now(UTC)
     st.session_state["last_refreshed_at"] = refreshed_at
     updated_at = refreshed_at.strftime("%H:%M:%S UTC")
+    trained_at = pd.to_datetime(health["model_trained_at"], utc=True).strftime("%Y-%m-%d")
     if st.session_state.pop("refresh_notice", False):
         st.success(f"Data refreshed at {updated_at}.")
     st.markdown(
@@ -226,6 +227,7 @@ def live_dashboard() -> None:
             median latency <strong>{format_latency(metrics['latency_p50_s'])}</strong> &nbsp;·&nbsp;
             model <strong>{escape(health['model_version'])}</strong> &nbsp;·&nbsp;
             threshold <strong>{health['anomaly_threshold']:.3f}</strong> &nbsp;·&nbsp;
+            trained <strong>{trained_at}</strong> &nbsp;·&nbsp;
             {time_range_hours:g}-hour telemetry window
         </div>
         """,

@@ -89,6 +89,7 @@ def test_health_ok(client, scorer):
         "database": "ok",
         "model_version": scorer.version,
         "anomaly_threshold": scorer.artifact.threshold,
+        "model_trained_at": scorer.artifact.metadata["trained_at"].replace("+00:00", "Z"),
     }
 
 
@@ -100,6 +101,7 @@ def test_readiness_ok(client, scorer):
         "database": "ok",
         "model_version": scorer.version,
         "anomaly_threshold": scorer.artifact.threshold,
+        "model_trained_at": scorer.artifact.metadata["trained_at"].replace("+00:00", "Z"),
     }
 
 
