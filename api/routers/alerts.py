@@ -1,16 +1,42 @@
 """Unified operational alert routes."""
 
+import json
+import logging
 from datetime import UTC, datetime
+from urllib import request as urlrequest
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import Engine, func, select
 
 from api.dependencies import get_engine
-from api.schemas import AlertOut
+from api.schemas import AlertActionOut, AlertOut
+from common.alert_store import acknowledge_alert, load_alert_history, resolve_alert, sync_alerts
 from common.config import load_settings
 from common.tables import dlq_events, drift_metrics, readings
 
 router = APIRouter(prefix="/alerts", tags=["system"])
+log = logging.getLogger("api.alerts")
+
+
+def _notify_webhook(alerts: list[AlertOut]) -> None:
+    settings = load_settings()
+    if not settings.alert_webhook_enabled or not settings.alert_webhook_url:
+        return
+    for alert in alerts:
+        if alert.first_seen != alert.last_seen:
+            continue
+        body = json.dumps(alert.model_dump(mode="json")).encode()
+        try:
+            req = urlrequest.Request(
+                settings.alert_webhook_url,
+                data=body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urlrequest.urlopen(req, timeout=3):
+                pass
+        except Exception:
+            log.exception("alert webhook delivery failed", extra={"alert_id": alert.id})
 
 
 @router.get("", response_model=list[AlertOut])
@@ -63,4 +89,63 @@ def active_alerts(db: Engine = Depends(get_engine)) -> list[AlertOut]:
                     message=f"Distribution drift detected in: {', '.join(drifted)}.",
                 )
             )
-    return alerts
+    records = sync_alerts(
+        db,
+        [
+            alert.model_dump(
+                exclude={"id", "first_seen", "last_seen", "acknowledged_at", "resolved_at"}
+            )
+            for alert in alerts
+        ],
+    )
+    response = [
+        AlertOut(
+            id=record.id,
+            code=record.code,
+            severity=record.severity,  # type: ignore[arg-type]
+            message=record.message,
+            sensor_id=record.sensor_id,
+            first_seen=record.first_seen,
+            last_seen=record.last_seen,
+            acknowledged_at=record.acknowledged_at,
+            resolved_at=record.resolved_at,
+        )
+        for record in records
+    ]
+    _notify_webhook(response)
+    return response
+
+
+@router.get("/history", response_model=list[AlertOut])
+def alert_history(limit: int = 100, db: Engine = Depends(get_engine)) -> list[AlertOut]:
+    """Return recent alert lifecycle records."""
+    if limit < 1 or limit > 500:
+        raise HTTPException(status_code=422, detail="limit must be between 1 and 500")
+    return [
+        AlertOut(
+            id=record.id,
+            code=record.code,
+            severity=record.severity,  # type: ignore[arg-type]
+            message=record.message,
+            sensor_id=record.sensor_id,
+            first_seen=record.first_seen,
+            last_seen=record.last_seen,
+            acknowledged_at=record.acknowledged_at,
+            resolved_at=record.resolved_at,
+        )
+        for record in load_alert_history(db, limit)
+    ]
+
+
+@router.post("/{alert_id}/acknowledge", response_model=AlertActionOut)
+def acknowledge(alert_id: int, db: Engine = Depends(get_engine)) -> AlertActionOut:
+    if not acknowledge_alert(db, alert_id):
+        raise HTTPException(status_code=404, detail="open alert not found")
+    return AlertActionOut(id=alert_id, status="acknowledged")
+
+
+@router.post("/{alert_id}/resolve", response_model=AlertActionOut)
+def resolve(alert_id: int, db: Engine = Depends(get_engine)) -> AlertActionOut:
+    if not resolve_alert(db, alert_id):
+        raise HTTPException(status_code=404, detail="open alert not found")
+    return AlertActionOut(id=alert_id, status="resolved")

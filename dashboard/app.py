@@ -86,6 +86,27 @@ def live_dashboard() -> None:
     if alerts:
         alert_text = "  ·  ".join(alert["message"] for alert in alerts)
         st.warning(f"Attention needed: {alert_text}")
+        for alert in alerts:
+            if alert["id"] is None:
+                continue
+            alert_columns = st.columns([5, 1, 1])
+            alert_columns[0].caption(alert["message"])
+            if alert_columns[1].button("Acknowledge", key=f"ack-{alert['id']}"):
+                try:
+                    api.acknowledge_alert(alert["id"])
+                except requests.RequestException as exc:
+                    st.error(f"Could not acknowledge alert: {exc}")
+                else:
+                    st.success("Alert acknowledged.")
+                    st.rerun()
+            if alert_columns[2].button("Resolve", key=f"resolve-{alert['id']}"):
+                try:
+                    api.resolve_alert(alert["id"])
+                except requests.RequestException as exc:
+                    st.error(f"Could not resolve alert: {exc}")
+                else:
+                    st.success("Alert resolved.")
+                    st.rerun()
 
     with st.container(border=True):
         st.markdown(

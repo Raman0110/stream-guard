@@ -13,6 +13,8 @@ def test_defaults(monkeypatch):
         "DRIFT_CHECK_INTERVAL_SECONDS",
         "SENSOR_STALE_AFTER_SECONDS",
         "SENSOR_VALIDATION_RULES",
+        "ALERT_WEBHOOK_ENABLED",
+        "ALERT_WEBHOOK_URL",
         "DB_POOL_SIZE",
         "DB_MAX_OVERFLOW",
         "DB_POOL_TIMEOUT_SECONDS",
@@ -35,6 +37,8 @@ def test_defaults(monkeypatch):
     assert s.drift_check_interval_seconds == 30
     assert s.sensor_stale_after_seconds == 60
     assert s.sensor_validation_rules == {}
+    assert s.alert_webhook_enabled is False
+    assert s.alert_webhook_url == ""
     assert s.db_pool_size == 5
     assert s.db_max_overflow == 10
     assert s.db_pool_timeout_seconds == 30

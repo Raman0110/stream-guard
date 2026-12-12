@@ -40,10 +40,20 @@ class SensorSummaryOut(BaseModel):
 
 
 class AlertOut(BaseModel):
+    id: int | None = None
     code: str
     severity: Literal["warning", "critical"]
     message: str
     sensor_id: str | None = None
+    first_seen: datetime | None = None
+    last_seen: datetime | None = None
+    acknowledged_at: datetime | None = None
+    resolved_at: datetime | None = None
+
+
+class AlertActionOut(BaseModel):
+    id: int
+    status: Literal["acknowledged", "resolved"]
 
 
 class DataQualityBucketOut(BaseModel):

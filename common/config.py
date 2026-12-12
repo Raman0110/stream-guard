@@ -33,6 +33,8 @@ class Settings:
     drift_check_interval_seconds: float = 30.0
     sensor_stale_after_seconds: float = 60.0
     sensor_validation_rules: dict[str, dict[str, dict[str, float]]] = field(default_factory=dict)
+    alert_webhook_enabled: bool = False
+    alert_webhook_url: str = ""
     db_pool_size: int = 5
     db_max_overflow: int = 10
     db_pool_timeout_seconds: float = 30.0
@@ -81,6 +83,8 @@ def load_settings() -> Settings:
         drift_check_interval_seconds=float(env.get("DRIFT_CHECK_INTERVAL_SECONDS", "30")),
         sensor_stale_after_seconds=float(env.get("SENSOR_STALE_AFTER_SECONDS", "60")),
         sensor_validation_rules=_load_sensor_rules(env.get("SENSOR_VALIDATION_RULES", "{}")),
+        alert_webhook_enabled=_as_bool(env.get("ALERT_WEBHOOK_ENABLED", "false")),
+        alert_webhook_url=env.get("ALERT_WEBHOOK_URL", ""),
         db_pool_size=int(env.get("DB_POOL_SIZE", "5")),
         db_max_overflow=int(env.get("DB_MAX_OVERFLOW", "10")),
         db_pool_timeout_seconds=float(env.get("DB_POOL_TIMEOUT_SECONDS", "30")),

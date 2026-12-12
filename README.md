@@ -338,6 +338,9 @@ _Placeholders: run `make demo`, then add captures to `docs/images/` and link the
 | `GET /sensors/status` | Return freshness and anomaly summaries for each sensor (`stale` after `SENSOR_STALE_AFTER_SECONDS`) |
 | `GET /sensors/{sensor_id}/summary` | Return aggregate readings and anomaly statistics for one sensor |
 | `GET /alerts` | Return active stale-sensor, DLQ, and drift alerts |
+| `GET /alerts/history` | Return persisted alert lifecycle history |
+| `POST /alerts/{alert_id}/acknowledge` | Acknowledge an alert |
+| `POST /alerts/{alert_id}/resolve` | Resolve an alert |
 | `GET /anomalies?since=` | Return flagged readings from a selected period |
 | `GET /metrics/pipeline?window_seconds=` | Return throughput, latency, anomaly, and DLQ metrics |
 | `GET /metrics/drift` | Return the newest KS/PSI result for every feature |

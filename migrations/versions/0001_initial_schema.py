@@ -122,6 +122,31 @@ def upgrade() -> None:
             sa.Column("window_size", sa.Integer(), nullable=False),
         )
 
+    if "alert_events" not in existing:
+        op.create_table(
+            "alert_events",
+            sa.Column("id", sa.Integer(), primary_key=True),
+            sa.Column("fingerprint", sa.String(length=160), nullable=False, unique=True),
+            sa.Column("code", sa.String(length=64), nullable=False),
+            sa.Column("severity", sa.String(length=16), nullable=False),
+            sa.Column("message", sa.Text(), nullable=False),
+            sa.Column("sensor_id", sa.String(length=50), nullable=True),
+            sa.Column(
+                "first_seen",
+                sa.DateTime(timezone=True),
+                server_default=sa.func.now(),
+                nullable=False,
+            ),
+            sa.Column(
+                "last_seen",
+                sa.DateTime(timezone=True),
+                server_default=sa.func.now(),
+                nullable=False,
+            ),
+            sa.Column("acknowledged_at", sa.DateTime(timezone=True), nullable=True),
+            sa.Column("resolved_at", sa.DateTime(timezone=True), nullable=True),
+        )
+
     _create_index_if_missing("ix_readings_ingested_at", "readings", ["ingested_at"])
     _create_index_if_missing("ix_predictions_is_anomaly", "predictions", ["is_anomaly"])
     _create_index_if_missing("ix_dlq_events_received_at", "dlq_events", ["received_at"])
@@ -132,10 +157,16 @@ def upgrade() -> None:
         "drift_metrics",
         ["feature", "computed_at"],
     )
+    _create_index_if_missing(
+        "ix_alert_events_resolved_last_seen",
+        "alert_events",
+        ["resolved_at", "last_seen"],
+    )
 
 
 def downgrade() -> None:
     op.drop_table("drift_metrics")
+    op.drop_table("alert_events")
     op.drop_table("outbox_events")
     op.drop_table("dlq_events")
     op.drop_table("predictions")

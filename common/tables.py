@@ -101,6 +101,22 @@ drift_metrics = Table(
 Index("ix_drift_metrics_feature_computed_at", drift_metrics.c.feature, drift_metrics.c.computed_at)
 Index("ix_readings_ingested_at", readings.c.ingested_at)
 
+alert_events = Table(
+    "alert_events",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("fingerprint", String(160), nullable=False, unique=True),
+    Column("code", String(64), nullable=False),
+    Column("severity", String(16), nullable=False),
+    Column("message", Text, nullable=False),
+    Column("sensor_id", String(50), nullable=True),
+    Column("first_seen", DateTime(timezone=True), server_default=func.now(), nullable=False),
+    Column("last_seen", DateTime(timezone=True), server_default=func.now(), nullable=False),
+    Column("acknowledged_at", DateTime(timezone=True), nullable=True),
+    Column("resolved_at", DateTime(timezone=True), nullable=True),
+)
+Index("ix_alert_events_resolved_last_seen", alert_events.c.resolved_at, alert_events.c.last_seen)
+
 
 def connect(
     url: str,

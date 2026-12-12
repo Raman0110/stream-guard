@@ -65,10 +65,13 @@ class SensorSummaryResponse(TypedDict):
 
 
 class AlertResponse(TypedDict):
+    id: int | None
     code: str
     severity: str
     message: str
     sensor_id: str | None
+    acknowledged_at: str | None
+    resolved_at: str | None
 
 
 class DataQualityBucketResponse(TypedDict):
@@ -161,6 +164,12 @@ class StreamGuardAPI:
 
     def alerts(self) -> list[AlertResponse]:
         return cast(list[AlertResponse], self.get("/alerts"))
+
+    def acknowledge_alert(self, alert_id: int) -> dict[str, int | str]:
+        return cast(dict[str, int | str], self.post(f"/alerts/{alert_id}/acknowledge", {}))
+
+    def resolve_alert(self, alert_id: int) -> dict[str, int | str]:
+        return cast(dict[str, int | str], self.post(f"/alerts/{alert_id}/resolve", {}))
 
     def data_quality(self, hours: int = 24) -> DataQualityResponse:
         return cast(DataQualityResponse, self.get("/metrics/data-quality", hours=hours))
