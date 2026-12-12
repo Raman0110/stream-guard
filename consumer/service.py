@@ -11,6 +11,7 @@ from common.data_quality import category_for_error, sensor_id_from_payload
 from common.kafka_utils import ensure_topics
 from common.schema import SensorReading
 from consumer import db
+from consumer.observability import update_service_metrics
 from consumer.outbox import OutboxPublisher
 from consumer.processing import parse_message
 from ml.features import RollingFeatures
@@ -164,6 +165,7 @@ class ConsumerService:
         self.anomalies += sum(flags)
         log.info("batch done", extra={"batch": len(messages), **self.counters()})
         self._publish_outbox()
+        update_service_metrics(self)
 
     def _publish_outbox(self, *, force: bool = False) -> None:
         try:

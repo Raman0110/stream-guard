@@ -92,9 +92,13 @@ services:
     build:
       context: .
       dockerfile: consumer/Dockerfile
-    environment: *app-env
+    environment:
+      <<: *app-env
+      METRICS_PORT: ${METRICS_PORT:-9101}
     volumes:
       - ./models:/app/models:ro
+    expose:
+      - "9101"
     depends_on:
       redpanda: {condition: service_healthy}
       postgres: {condition: service_healthy}
@@ -177,8 +181,35 @@ services:
       redpanda: {condition: service_healthy}
     restart: unless-stopped
 
+  prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:v2.55.1
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      api: {condition: service_healthy}
+      consumer: {condition: service_started}
+
+  grafana:
+    profiles: ["observability"]
+    image: grafana/grafana:11.3.1
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      prometheus: {condition: service_started}
+
 volumes:
   pgdata:
+  grafana-data:
 
 secrets:
   api_key:

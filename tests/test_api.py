@@ -110,6 +110,12 @@ def test_request_id_is_returned_and_can_be_provided(client):
     assert response.headers["X-Request-ID"] == "request-123"
 
 
+def test_prometheus_metrics_are_available_without_api_key(client):
+    response = client.get("/metrics")
+    assert response.status_code == 200
+    assert "streamguard_api_requests_total" in response.text
+
+
 def test_health_503_when_database_down(scorer):
     dead = create_engine("postgresql+psycopg2://x:y@127.0.0.1:1/none")
     with TestClient(create_app(dead, scorer)) as c:

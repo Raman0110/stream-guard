@@ -11,7 +11,8 @@ from fastapi import Depends, FastAPI, Request
 from sqlalchemy import Engine
 from starlette.responses import Response
 
-from api.routers import alerts, dlq, metrics, prediction, readings, sensors, system
+from api.observability import api_latency, api_requests
+from api.routers import alerts, dlq, metrics, observability, prediction, readings, sensors, system
 from api.security import require_api_key, validate_auth_config
 from common.config import load_settings
 from common.logging_setup import setup_logging
@@ -82,6 +83,8 @@ def create_app(
             )
             raise
         response.headers["X-Request-ID"] = request_id
+        api_requests.labels(request.method, request.url.path, str(response.status_code)).inc()
+        api_latency.labels(request.method, request.url.path).observe(perf_counter() - started)
         log.info(
             "request complete",
             extra={
@@ -106,6 +109,7 @@ def create_app(
     app.include_router(dlq.router, dependencies=protected)
     app.include_router(sensors.router, dependencies=protected)
     app.include_router(alerts.router, dependencies=protected)
+    app.include_router(observability.router)
     return app
 
 

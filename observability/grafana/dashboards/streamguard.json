@@ -1,0 +1,65 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "API p95 latency",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(streamguard_api_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}
+    },
+    {
+      "type": "timeseries",
+      "title": "Consumer lag",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [{"expr": "streamguard_consumer_lag_messages", "legendFormat": "messages", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "DLQ size",
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 8},
+      "targets": [{"expr": "streamguard_dlq_size", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "Invalid-message rate",
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 8},
+      "targets": [{"expr": "streamguard_invalid_message_rate", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 2}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "Anomaly rate",
+      "gridPos": {"h": 5, "w": 6, "x": 12, "y": 8},
+      "targets": [{"expr": "streamguard_anomaly_rate", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 2}, "overrides": []}
+    },
+    {
+      "type": "stat",
+      "title": "Stale sensors",
+      "gridPos": {"h": 5, "w": 6, "x": 18, "y": 8},
+      "targets": [{"expr": "streamguard_stale_sensor_count", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+    },
+    {
+      "type": "timeseries",
+      "title": "Invalid messages by category",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 13},
+      "targets": [{"expr": "streamguard_invalid_messages_total", "legendFormat": "{{category}}", "refId": "A"}],
+      "fieldConfig": {"defaults": {"unit": "short"}, "overrides": []}
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["streamguard"],
+  "templating": {"list": []},
+  "time": {"from": "now-6h", "to": "now"},
+  "timezone": "browser",
+  "title": "StreamGuard operations",
+  "uid": "streamguard-operations",
+  "version": 1
+}
