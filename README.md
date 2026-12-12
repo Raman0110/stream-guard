@@ -375,6 +375,8 @@ locally even when webhook delivery is disabled or unavailable.
 Set `OPERATOR_NAME` for the dashboard to record who acknowledges or resolves an alert.
 The dashboard's Alert history tab supports severity, sensor, and start-date filters and shows
 whether each alert is active, acknowledged, or resolved.
+It also provides downloadable alert-history CSVs, anomaly investigation JSON reports, and
+sensor-aware validation trend series.
 
 ## Model lifecycle
 

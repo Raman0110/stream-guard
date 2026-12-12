@@ -1,10 +1,21 @@
 """Validation categorization and sensor-specific rule checks."""
 
+import json
 from collections.abc import Mapping
 
 from common.schema import SensorReading
 
 Rules = Mapping[str, Mapping[str, Mapping[str, float]]]
+
+
+def sensor_id_from_payload(raw: bytes) -> str | None:
+    """Best-effort sensor ID extraction for invalid payload reporting."""
+    try:
+        value = json.loads(raw)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    sensor_id = value.get("sensor_id") if isinstance(value, dict) else None
+    return sensor_id if isinstance(sensor_id, str) and sensor_id else None
 
 
 def category_for_error(error: str) -> str:

@@ -29,11 +29,12 @@ def data_quality(
         select(
             func.date_trunc("hour", dlq_events.c.received_at).label("bucket"),
             dlq_events.c.category,
+            dlq_events.c.sensor_id,
             func.count().label("count"),
         )
         .where(dlq_events.c.received_at >= cutoff)
-        .group_by("bucket", dlq_events.c.category)
-        .order_by("bucket", dlq_events.c.category)
+        .group_by("bucket", dlq_events.c.category, dlq_events.c.sensor_id)
+        .order_by("bucket", dlq_events.c.category, dlq_events.c.sensor_id)
     )
     with db.connect() as conn:
         buckets = [DataQualityBucketOut(**row._mapping) for row in conn.execute(stmt)]

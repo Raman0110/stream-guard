@@ -60,6 +60,7 @@ dlq_events = Table(
     Column("raw_payload", Text, nullable=False),
     Column("error", Text, nullable=False),
     Column("category", String(64), nullable=False, server_default="schema_violation"),
+    Column("sensor_id", String(50), nullable=True),
     Column("replayed_at", DateTime(timezone=True), nullable=True),
     Column("replay_attempts", Integer, nullable=False, server_default="0"),
     Column("replay_last_error", Text, nullable=True),

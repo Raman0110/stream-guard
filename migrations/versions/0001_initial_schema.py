@@ -81,6 +81,7 @@ def upgrade() -> None:
                 server_default="schema_violation",
                 nullable=False,
             ),
+            sa.Column("sensor_id", sa.String(length=50), nullable=True),
             sa.Column("replayed_at", sa.DateTime(timezone=True), nullable=True),
             sa.Column("replay_attempts", sa.Integer(), server_default=sa.text("0"), nullable=False),
             sa.Column("replay_last_error", sa.Text(), nullable=True),

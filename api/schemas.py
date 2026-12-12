@@ -65,6 +65,7 @@ class AlertActionRequest(BaseModel):
 class DataQualityBucketOut(BaseModel):
     bucket: datetime
     category: str
+    sensor_id: str | None = None
     count: int
 
 

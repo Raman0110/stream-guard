@@ -55,3 +55,10 @@ def render_alert_history(api: StreamGuardAPI) -> None:
             "actor": st.column_config.TextColumn("Handled by"),
         },
     )
+    st.download_button(
+        "Download alert report",
+        data=frame.to_csv(index=False).encode("utf-8"),
+        file_name="streamguard-alert-history.csv",
+        mime="text/csv",
+        use_container_width=True,
+    )

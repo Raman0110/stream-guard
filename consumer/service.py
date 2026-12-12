@@ -7,7 +7,7 @@ from confluent_kafka import Consumer, Message
 from sqlalchemy import Engine
 
 from common.config import Settings
-from common.data_quality import category_for_error
+from common.data_quality import category_for_error, sensor_id_from_payload
 from common.kafka_utils import ensure_topics
 from common.schema import SensorReading
 from consumer import db
@@ -109,6 +109,7 @@ class ConsumerService:
                     error,
                     message.key(),
                     category=category_for_error(error),
+                    sensor_id=sensor_id_from_payload(raw),
                 )
             )
 

@@ -80,6 +80,7 @@ class AlertResponse(TypedDict):
 class DataQualityBucketResponse(TypedDict):
     bucket: str
     category: str
+    sensor_id: str | None
     count: int
 
 

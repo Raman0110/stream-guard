@@ -130,9 +130,10 @@ def live_dashboard() -> None:
         else:
             quality_frame = pd.DataFrame(data_quality["buckets"])
             quality_frame["bucket"] = pd.to_datetime(quality_frame["bucket"], utc=True)
-            chart = quality_frame.pivot(index="bucket", columns="category", values="count").fillna(
-                0
+            quality_frame["series"] = quality_frame.apply(
+                lambda row: f"{row['sensor_id'] or 'unknown'} · {row['category']}", axis=1
             )
+            chart = quality_frame.pivot(index="bucket", columns="series", values="count").fillna(0)
             st.bar_chart(chart, use_container_width=True)
             st.caption(f"{data_quality['total_invalid']:,} invalid message(s) categorized")
 
@@ -371,6 +372,36 @@ def live_dashboard() -> None:
                         "vibration": st.column_config.NumberColumn("Vibration", format="%.2f"),
                     },
                 )
+                with st.expander("Inspect anomaly details"):
+                    options = list(range(len(display)))
+                    selected_index = st.selectbox(
+                        "Anomaly event",
+                        options,
+                        format_func=lambda index: (
+                            f"{display.iloc[index]['ts']} · "
+                            f"{display.iloc[index]['sensor_id']} · "
+                            f"score {display.iloc[index]['anomaly_score']:.3f}"
+                        ),
+                    )
+                    selected = alert_frame.iloc[selected_index]
+                    detail = {
+                        "sensor_id": str(selected["sensor_id"]),
+                        "timestamp": selected["ts"].isoformat(),
+                        "temperature": float(selected["temperature"]),
+                        "humidity": float(selected["humidity"]),
+                        "vibration": float(selected["vibration"]),
+                        "anomaly_score": float(selected["anomaly_score"]),
+                        "model_version": health["model_version"],
+                        "anomaly_threshold": health["anomaly_threshold"],
+                    }
+                    st.json(detail)
+                    st.download_button(
+                        "Download investigation report",
+                        data=json.dumps(detail, indent=2),
+                        file_name=f"streamguard-anomaly-{detail['sensor_id']}.json",
+                        mime="application/json",
+                        use_container_width=True,
+                    )
 
     with st.container(border=True):
         st.markdown(
