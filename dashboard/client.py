@@ -73,6 +73,8 @@ class AlertResponse(TypedDict):
     sensor_id: str | None
     acknowledged_at: str | None
     resolved_at: str | None
+    acknowledged_by: str | None
+    resolved_by: str | None
 
 
 class DataQualityBucketResponse(TypedDict):
@@ -120,9 +122,16 @@ class DlqEventResponse(TypedDict):
 
 
 class StreamGuardAPI:
-    def __init__(self, base_url: str, timeout: float = 3.0, api_key: str = "") -> None:
+    def __init__(
+        self,
+        base_url: str,
+        timeout: float = 3.0,
+        api_key: str = "",
+        operator_name: str = "dashboard-operator",
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
+        self.operator_name = operator_name
         self.headers = {"X-API-Key": api_key} if api_key else {}
 
     def get(self, path: str, **params: QueryValue) -> Any:
@@ -166,11 +175,38 @@ class StreamGuardAPI:
     def alerts(self) -> list[AlertResponse]:
         return cast(list[AlertResponse], self.get("/alerts"))
 
-    def acknowledge_alert(self, alert_id: int) -> dict[str, int | str]:
-        return cast(dict[str, int | str], self.post(f"/alerts/{alert_id}/acknowledge", {}))
+    def alert_history(
+        self,
+        limit: int = 100,
+        severity: str | None = None,
+        sensor_id: str | None = None,
+        since: str | None = None,
+    ) -> list[AlertResponse]:
+        return cast(
+            list[AlertResponse],
+            self.get(
+                "/alerts/history",
+                limit=limit,
+                severity=severity,
+                sensor_id=sensor_id,
+                since=since,
+            ),
+        )
 
-    def resolve_alert(self, alert_id: int) -> dict[str, int | str]:
-        return cast(dict[str, int | str], self.post(f"/alerts/{alert_id}/resolve", {}))
+    def acknowledge_alert(self, alert_id: int, actor: str | None = None) -> dict[str, int | str]:
+        return cast(
+            dict[str, int | str],
+            self.post(
+                f"/alerts/{alert_id}/acknowledge",
+                {"actor": actor or self.operator_name},
+            ),
+        )
+
+    def resolve_alert(self, alert_id: int, actor: str | None = None) -> dict[str, int | str]:
+        return cast(
+            dict[str, int | str],
+            self.post(f"/alerts/{alert_id}/resolve", {"actor": actor or self.operator_name}),
+        )
 
     def data_quality(self, hours: int = 24) -> DataQualityResponse:
         return cast(DataQualityResponse, self.get("/metrics/data-quality", hours=hours))

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import Engine, func, select
 
 from api.dependencies import get_engine
-from api.schemas import AlertActionOut, AlertOut
+from api.schemas import AlertActionOut, AlertActionRequest, AlertOut
 from common.alert_store import acknowledge_alert, load_alert_history, resolve_alert, sync_alerts
 from common.config import load_settings
 from common.tables import dlq_events, drift_metrics, readings
@@ -108,7 +108,9 @@ def active_alerts(db: Engine = Depends(get_engine)) -> list[AlertOut]:
             first_seen=record.first_seen,
             last_seen=record.last_seen,
             acknowledged_at=record.acknowledged_at,
+            acknowledged_by=record.acknowledged_by,
             resolved_at=record.resolved_at,
+            resolved_by=record.resolved_by,
         )
         for record in records
     ]
@@ -117,10 +119,23 @@ def active_alerts(db: Engine = Depends(get_engine)) -> list[AlertOut]:
 
 
 @router.get("/history", response_model=list[AlertOut])
-def alert_history(limit: int = 100, db: Engine = Depends(get_engine)) -> list[AlertOut]:
+def alert_history(
+    limit: int = 100,
+    severity: str | None = None,
+    sensor_id: str | None = None,
+    since: datetime | None = None,
+    db: Engine = Depends(get_engine),
+) -> list[AlertOut]:
     """Return recent alert lifecycle records."""
     if limit < 1 or limit > 500:
         raise HTTPException(status_code=422, detail="limit must be between 1 and 500")
+    records = load_alert_history(db, limit)
+    if severity:
+        records = [record for record in records if record.severity == severity]
+    if sensor_id:
+        records = [record for record in records if record.sensor_id == sensor_id]
+    if since:
+        records = [record for record in records if record.last_seen >= since]
     return [
         AlertOut(
             id=record.id,
@@ -131,21 +146,31 @@ def alert_history(limit: int = 100, db: Engine = Depends(get_engine)) -> list[Al
             first_seen=record.first_seen,
             last_seen=record.last_seen,
             acknowledged_at=record.acknowledged_at,
+            acknowledged_by=record.acknowledged_by,
             resolved_at=record.resolved_at,
+            resolved_by=record.resolved_by,
         )
         for record in load_alert_history(db, limit)
     ]
 
 
 @router.post("/{alert_id}/acknowledge", response_model=AlertActionOut)
-def acknowledge(alert_id: int, db: Engine = Depends(get_engine)) -> AlertActionOut:
-    if not acknowledge_alert(db, alert_id):
+def acknowledge(
+    alert_id: int,
+    body: AlertActionRequest,
+    db: Engine = Depends(get_engine),
+) -> AlertActionOut:
+    if not acknowledge_alert(db, alert_id, body.actor):
         raise HTTPException(status_code=404, detail="open alert not found")
     return AlertActionOut(id=alert_id, status="acknowledged")
 
 
 @router.post("/{alert_id}/resolve", response_model=AlertActionOut)
-def resolve(alert_id: int, db: Engine = Depends(get_engine)) -> AlertActionOut:
-    if not resolve_alert(db, alert_id):
+def resolve(
+    alert_id: int,
+    body: AlertActionRequest,
+    db: Engine = Depends(get_engine),
+) -> AlertActionOut:
+    if not resolve_alert(db, alert_id, body.actor):
         raise HTTPException(status_code=404, detail="open alert not found")
     return AlertActionOut(id=alert_id, status="resolved")

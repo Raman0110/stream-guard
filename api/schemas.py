@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ReadingOut(BaseModel):
@@ -48,12 +48,18 @@ class AlertOut(BaseModel):
     first_seen: datetime | None = None
     last_seen: datetime | None = None
     acknowledged_at: datetime | None = None
+    acknowledged_by: str | None = None
     resolved_at: datetime | None = None
+    resolved_by: str | None = None
 
 
 class AlertActionOut(BaseModel):
     id: int
     status: Literal["acknowledged", "resolved"]
+
+
+class AlertActionRequest(BaseModel):
+    actor: str = Field(min_length=1, max_length=100)
 
 
 class DataQualityBucketOut(BaseModel):

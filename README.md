@@ -372,6 +372,9 @@ and vibration. Invalid events are categorized and remain available through the D
 Alert webhooks are disabled by default. To enable optional notifications for newly created alerts,
 set `ALERT_WEBHOOK_ENABLED=true` and provide `ALERT_WEBHOOK_URL`. Alert state is still persisted
 locally even when webhook delivery is disabled or unavailable.
+Set `OPERATOR_NAME` for the dashboard to record who acknowledges or resolves an alert.
+The dashboard's Alert history tab supports severity, sensor, and start-date filters and shows
+whether each alert is active, acknowledged, or resolved.
 
 ## Model lifecycle
 

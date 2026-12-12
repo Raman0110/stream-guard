@@ -20,7 +20,9 @@ class AlertRecord:
     first_seen: datetime
     last_seen: datetime
     acknowledged_at: datetime | None
+    acknowledged_by: str | None
     resolved_at: datetime | None
+    resolved_by: str | None
 
 
 def fingerprint(code: str, sensor_id: str | None) -> str:
@@ -73,21 +75,21 @@ def load_alert_history(engine: Engine, limit: int = 100) -> list[AlertRecord]:
         return [AlertRecord(**row._mapping) for row in conn.execute(stmt)]
 
 
-def acknowledge_alert(engine: Engine, alert_id: int) -> bool:
+def acknowledge_alert(engine: Engine, alert_id: int, actor: str) -> bool:
     with engine.begin() as conn:
         result = conn.execute(
             update(alert_events)
             .where(alert_events.c.id == alert_id, alert_events.c.acknowledged_at.is_(None))
-            .values(acknowledged_at=func.now())
+            .values(acknowledged_at=func.now(), acknowledged_by=actor)
         )
     return result.rowcount > 0
 
 
-def resolve_alert(engine: Engine, alert_id: int) -> bool:
+def resolve_alert(engine: Engine, alert_id: int, actor: str) -> bool:
     with engine.begin() as conn:
         result = conn.execute(
             update(alert_events)
             .where(alert_events.c.id == alert_id, alert_events.c.resolved_at.is_(None))
-            .values(resolved_at=func.now())
+            .values(resolved_at=func.now(), resolved_by=actor)
         )
     return result.rowcount > 0

@@ -11,6 +11,7 @@ import pandas as pd
 import requests
 import streamlit as st
 
+from dashboard.alert_history import render_alert_history
 from dashboard.client import StreamGuardAPI
 from dashboard.presentation import (
     format_latency,
@@ -23,6 +24,7 @@ from dashboard.sidebar import render_sidebar
 from dashboard.theme import configure_page
 
 API_URL = os.getenv("API_URL", "http://localhost:8000")
+OPERATOR_NAME = os.getenv("OPERATOR_NAME", "dashboard-operator").strip() or "dashboard-operator"
 
 
 def load_api_key() -> str:
@@ -34,7 +36,7 @@ def load_api_key() -> str:
 
 
 configure_page()
-api = StreamGuardAPI(API_URL, api_key=load_api_key())
+api = StreamGuardAPI(API_URL, api_key=load_api_key(), operator_name=OPERATOR_NAME)
 
 st.markdown(
     """
@@ -455,4 +457,8 @@ def live_dashboard() -> None:
         render_drift(drift)
 
 
-live_dashboard()
+live_tab, history_tab = st.tabs(["Live operations", "Alert history"])
+with live_tab:
+    live_dashboard()
+with history_tab:
+    render_alert_history(api)
