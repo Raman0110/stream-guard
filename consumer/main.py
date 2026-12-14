@@ -11,7 +11,7 @@ from prometheus_client import start_http_server
 from common.config import load_settings
 from common.logging_setup import setup_logging
 from common.tables import connect_from_settings
-from consumer.observability import update_service_metrics
+from consumer.observability import consumer_registry, update_service_metrics
 from consumer.service import ConsumerService
 from ml.model import Scorer, load_artifact
 
@@ -25,7 +25,7 @@ def main() -> None:
     log.info("model loaded", extra={"model_version": scorer.version})
     engine = connect_from_settings(cfg)
     service = ConsumerService(cfg, engine, scorer)
-    start_http_server(int(os.getenv("METRICS_PORT", "9101")))
+    start_http_server(int(os.getenv("METRICS_PORT", "9101")), registry=consumer_registry)
 
     def stop(signum: int, frame: FrameType | None) -> None:
         service.stop()

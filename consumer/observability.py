@@ -1,19 +1,40 @@
 """Prometheus metrics exported by the Kafka consumer."""
 
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
-from prometheus_client import Counter, Gauge
+from prometheus_client import CollectorRegistry, Counter, Gauge
 
 if TYPE_CHECKING:
     from consumer.service import ConsumerService
 
-consumer_processed = Counter("streamguard_consumer_processed_total", "Valid readings persisted.")
-consumer_invalid = Counter("streamguard_consumer_invalid_total", "Messages routed to the DLQ.")
-consumer_anomalies = Counter("streamguard_consumer_anomalies_total", "Anomalies detected.")
-consumer_duplicates = Counter(
-    "streamguard_consumer_duplicates_total", "Duplicate readings skipped."
+consumer_registry = CollectorRegistry()
+consumer_processed = Counter(
+    "streamguard_consumer_processed_total",
+    "Valid readings persisted.",
+    registry=consumer_registry,
 )
-consumer_lag = Gauge("streamguard_consumer_lag_messages", "Estimated Kafka messages behind.")
+consumer_invalid = Counter(
+    "streamguard_consumer_invalid_total",
+    "Messages routed to the DLQ.",
+    registry=consumer_registry,
+)
+consumer_anomalies = Counter(
+    "streamguard_consumer_anomalies_total",
+    "Anomalies detected.",
+    registry=consumer_registry,
+)
+consumer_duplicates = Counter(
+    "streamguard_consumer_duplicates_total",
+    "Duplicate readings skipped.",
+    registry=consumer_registry,
+)
+consumer_lag = Gauge(
+    "streamguard_consumer_lag_messages",
+    "Estimated Kafka messages behind.",
+    registry=consumer_registry,
+)
 
 
 def update_service_metrics(service: ConsumerService) -> None:
