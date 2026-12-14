@@ -1,6 +1,11 @@
 """Prometheus metrics exported by the Kafka consumer."""
 
+from typing import TYPE_CHECKING
+
 from prometheus_client import Counter, Gauge
+
+if TYPE_CHECKING:
+    from consumer.service import ConsumerService
 
 consumer_processed = Counter("streamguard_consumer_processed_total", "Valid readings persisted.")
 consumer_invalid = Counter("streamguard_consumer_invalid_total", "Messages routed to the DLQ.")
@@ -11,7 +16,7 @@ consumer_duplicates = Counter(
 consumer_lag = Gauge("streamguard_consumer_lag_messages", "Estimated Kafka messages behind.")
 
 
-def update_service_metrics(service) -> None:
+def update_service_metrics(service: ConsumerService) -> None:
     """Update counters and estimate lag from assigned Kafka partitions."""
     consumer_processed._value.set(service.processed)
     consumer_invalid._value.set(service.dead_lettered)

@@ -40,6 +40,7 @@ class ReadingResponse(TypedDict):
     vibration: float
     anomaly_score: float
     is_anomaly: bool
+    model_version: str
 
 
 class SensorStatusResponse(TypedDict):

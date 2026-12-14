@@ -206,7 +206,13 @@ def test_recent_newest_first_and_limit(client, engine):
     rows = client.get("/readings/recent", params={"limit": 2}).json()
     assert len(rows) == 2
     assert rows[0]["ts"] > rows[1]["ts"]
-    assert {"sensor_id", "temperature", "anomaly_score", "is_anomaly"} <= rows[0].keys()
+    assert {
+        "sensor_id",
+        "temperature",
+        "anomaly_score",
+        "is_anomaly",
+        "model_version",
+    } <= rows[0].keys()
 
 
 def test_recent_filters_by_sensor(client, engine):

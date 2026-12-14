@@ -20,6 +20,7 @@ from dashboard.presentation import (
     sensor_comparison_figure,
     telemetry_figure,
 )
+from dashboard.reports import build_anomaly_report, report_to_csv
 from dashboard.sidebar import render_sidebar
 from dashboard.theme import configure_page
 
@@ -384,22 +385,34 @@ def live_dashboard() -> None:
                         ),
                     )
                     selected = alert_frame.iloc[selected_index]
-                    detail = {
-                        "sensor_id": str(selected["sensor_id"]),
-                        "timestamp": selected["ts"].isoformat(),
-                        "temperature": float(selected["temperature"]),
-                        "humidity": float(selected["humidity"]),
-                        "vibration": float(selected["vibration"]),
-                        "anomaly_score": float(selected["anomaly_score"]),
-                        "model_version": health["model_version"],
-                        "anomaly_threshold": health["anomaly_threshold"],
-                    }
+                    detail = build_anomaly_report(
+                        sensor_id=str(selected["sensor_id"]),
+                        timestamp=selected["ts"].isoformat(),
+                        temperature=float(selected["temperature"]),
+                        humidity=float(selected["humidity"]),
+                        vibration=float(selected["vibration"]),
+                        anomaly_score=float(selected["anomaly_score"]),
+                        is_anomaly=bool(selected["is_anomaly"]),
+                        model_version=str(selected["model_version"]),
+                        anomaly_threshold=health["anomaly_threshold"],
+                        selected_time_range_hours=time_range_hours,
+                        report_generated_at=datetime.now(UTC).isoformat(),
+                        api_url=API_URL,
+                    )
                     st.json(detail)
-                    st.download_button(
-                        "Download investigation report",
+                    report_columns = st.columns(2)
+                    report_columns[0].download_button(
+                        "Download JSON report",
                         data=json.dumps(detail, indent=2),
                         file_name=f"streamguard-anomaly-{detail['sensor_id']}.json",
                         mime="application/json",
+                        use_container_width=True,
+                    )
+                    report_columns[1].download_button(
+                        "Download CSV report",
+                        data=report_to_csv(detail),
+                        file_name=f"streamguard-anomaly-{detail['sensor_id']}.csv",
+                        mime="text/csv",
                         use_container_width=True,
                     )
 

@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class ReadingOut(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     sensor_id: str
     ts: datetime
     temperature: float
@@ -14,6 +16,7 @@ class ReadingOut(BaseModel):
     vibration: float
     anomaly_score: float
     is_anomaly: bool
+    model_version: str
 
 
 class SensorStatusOut(BaseModel):
