@@ -19,6 +19,8 @@ x-app-env: &app-env
   ALERT_WEBHOOK_ENABLED: ${ALERT_WEBHOOK_ENABLED:-false}
   ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
   MODEL_PATH: /app/models/model.joblib
+  API_RATE_LIMIT_REQUESTS: ${API_RATE_LIMIT_REQUESTS:-120}
+  API_RATE_LIMIT_WINDOW_SECONDS: ${API_RATE_LIMIT_WINDOW_SECONDS:-60}
 
 services:
   redpanda:
@@ -99,6 +101,9 @@ services:
       - ./models:/app/models:ro
     expose:
       - "9101"
+    networks:
+      - default
+      - monitoring
     depends_on:
       redpanda: {condition: service_healthy}
       postgres: {condition: service_healthy}
@@ -118,6 +123,9 @@ services:
       - api_key
     ports:
       - "8000:8000"
+    networks:
+      - default
+      - monitoring
     volumes:
       - ./models:/app/models:ro
     healthcheck:
@@ -188,6 +196,10 @@ services:
       - "9090:9090"
     volumes:
       - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    secrets:
+      - api_key
+    networks:
+      - monitoring
     depends_on:
       api: {condition: service_healthy}
       consumer: {condition: service_started}
@@ -199,17 +211,25 @@ services:
       - "3000:3000"
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-change-me-before-production}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "false"
     volumes:
       - grafana-data:/var/lib/grafana
       - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       prometheus: {condition: service_started}
+    networks:
+      - monitoring
 
 volumes:
   pgdata:
   grafana-data:
+
+networks:
+  monitoring:
+    internal: true
 
 secrets:
   api_key:

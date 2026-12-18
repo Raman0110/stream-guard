@@ -164,6 +164,7 @@ def test_health_remains_available_without_authentication(engine, scorer):
         ("post", "/alerts/1/acknowledge"),
         ("post", "/alerts/1/resolve"),
         ("get", "/metrics/data-quality"),
+        ("get", "/metrics"),
     ],
 )
 def test_protected_routes_reject_missing_key(engine, scorer, method, path):

@@ -563,7 +563,7 @@ make observability
 ```
 
 Prometheus is available at `http://localhost:9090` and Grafana at
-`http://localhost:3000` (default credentials are `admin`/`admin`; set
+`http://localhost:3000` (default local credentials are `admin`/`change-me-before-production`; set
 `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` to change them).
 
 The API publishes `/metrics` for internal Prometheus scraping, while the
@@ -571,6 +571,9 @@ consumer exposes its metrics on port `9101` inside the Compose network. The
 pre-provisioned dashboard covers API latency, Kafka consumer lag, DLQ size,
 invalid-message rate, anomaly rate, stale sensors, and invalid-message
 categories. Keep the metrics endpoint on an internal monitoring network.
+Prometheus authenticates to the API using the Compose API-key secret, and the
+API applies a per-process rate limit configured with
+`API_RATE_LIMIT_REQUESTS` and `API_RATE_LIMIT_WINDOW_SECONDS`.
 
 ```bash
 python -m venv .venv

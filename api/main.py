@@ -12,6 +12,7 @@ from sqlalchemy import Engine
 from starlette.responses import Response
 
 from api.observability import api_latency, api_requests
+from api.rate_limit import RateLimiter, rate_limit_response
 from api.routers import alerts, dlq, metrics, observability, prediction, readings, sensors, system
 from api.security import require_api_key, validate_auth_config
 from common.config import load_settings
@@ -63,6 +64,12 @@ def create_app(
     )
 
     @app.middleware("http")
+    async def request_rate_limit(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        return await rate_limit_response(request, call_next)
+
+    @app.middleware("http")
     async def request_observability(
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
@@ -101,6 +108,7 @@ def create_app(
     app.state.scorer = scorer
     app.state.auth_enabled = False
     app.state.api_key = ""
+    app.state.rate_limiter = RateLimiter()
     app.include_router(system.router)
     protected = [Depends(require_api_key)]
     app.include_router(readings.router, dependencies=protected)
@@ -109,7 +117,7 @@ def create_app(
     app.include_router(dlq.router, dependencies=protected)
     app.include_router(sensors.router, dependencies=protected)
     app.include_router(alerts.router, dependencies=protected)
-    app.include_router(observability.router)
+    app.include_router(observability.router, dependencies=protected)
     return app
 
 
