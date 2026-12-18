@@ -43,6 +43,8 @@ class SensorSummaryOut(BaseModel):
 
 
 class AlertOut(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
     id: int | None = None
     code: str
     severity: Literal["warning", "critical"]
@@ -54,15 +56,40 @@ class AlertOut(BaseModel):
     acknowledged_by: str | None = None
     resolved_at: datetime | None = None
     resolved_by: str | None = None
+    model_version: str | None = None
+    feedback_label: Literal["false_positive", "confirmed_anomaly"] | None = None
+    feedback_by: str | None = None
+    feedback_at: datetime | None = None
 
 
 class AlertActionOut(BaseModel):
     id: int
-    status: Literal["acknowledged", "resolved"]
+    status: Literal["acknowledged", "resolved", "feedback_recorded"]
 
 
 class AlertActionRequest(BaseModel):
     actor: str = Field(min_length=1, max_length=100)
+
+
+class AlertFeedbackRequest(BaseModel):
+    actor: str = Field(min_length=1, max_length=100)
+    label: Literal["false_positive", "confirmed_anomaly"]
+
+
+class ModelPerformanceOut(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    model_version: str
+    evaluated_at: datetime
+    sample_count: int
+    precision: float
+    recall: float
+    f1: float
+    baseline_version: str | None
+    promoted: bool
+    reviewed_alerts: int
+    false_positive_feedback: int
+    false_positive_rate: float
 
 
 class DataQualityBucketOut(BaseModel):

@@ -5,6 +5,7 @@ import pytest
 
 from ml import train
 from ml.model import Scorer, load_artifact, save_artifact, train_model
+from ml.model_registry import archive_current, available_versions, rollback
 
 
 @pytest.fixture(scope="module")
@@ -44,6 +45,22 @@ def test_save_and_load_roundtrip(artifact, tmp_path):
     x = np.array([[25, 50, 0.5, 25, 50, 0.5, 1.5, 5, 0.1]], dtype=float)
     assert Scorer(loaded).score(x)[0][0] == pytest.approx(Scorer(artifact).score(x)[0][0])
     assert loaded.metadata["model_version"] == artifact.metadata["model_version"]
+
+
+def test_model_registry_archives_and_rolls_back(artifact, tmp_path):
+    model_path = tmp_path / "model.joblib"
+    previous_version = artifact.metadata["model_version"]
+    save_artifact(artifact, model_path)
+    archive_current(model_path)
+    assert previous_version in available_versions(model_path)
+
+    replacement = train_model(np.ones((100, 9), dtype=float), seed=9)
+    replacement.metadata["model_version"] = "replacement"
+    save_artifact(replacement, model_path)
+    restored = rollback(model_path)
+
+    assert restored.metadata["model_version"] == previous_version
+    assert load_artifact(model_path).metadata["model_version"] == previous_version
 
 
 def test_evaluate_beats_chance_on_labeled_data(artifact):

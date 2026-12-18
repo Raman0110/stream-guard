@@ -76,6 +76,24 @@ class AlertResponse(TypedDict):
     resolved_at: str | None
     acknowledged_by: str | None
     resolved_by: str | None
+    model_version: str | None
+    feedback_label: str | None
+    feedback_by: str | None
+    feedback_at: str | None
+
+
+class ModelPerformanceResponse(TypedDict):
+    model_version: str
+    evaluated_at: str
+    sample_count: int
+    precision: float
+    recall: float
+    f1: float
+    baseline_version: str | None
+    promoted: bool
+    reviewed_alerts: int
+    false_positive_feedback: int
+    false_positive_rate: float
 
 
 class DataQualityBucketResponse(TypedDict):
@@ -195,6 +213,9 @@ class StreamGuardAPI:
     def alerts(self) -> list[AlertResponse]:
         return cast(list[AlertResponse], self.get("/alerts"))
 
+    def model_performance(self, limit: int = 20) -> list[ModelPerformanceResponse]:
+        return cast(list[ModelPerformanceResponse], self.get("/models/performance", limit=limit))
+
     def alert_history(
         self,
         limit: int = 100,
@@ -226,6 +247,17 @@ class StreamGuardAPI:
         return cast(
             dict[str, int | str],
             self.post(f"/alerts/{alert_id}/resolve", {"actor": actor or self.operator_name}),
+        )
+
+    def alert_feedback(
+        self, alert_id: int, label: str, actor: str | None = None
+    ) -> dict[str, int | str]:
+        return cast(
+            dict[str, int | str],
+            self.post(
+                f"/alerts/{alert_id}/feedback",
+                {"actor": actor or self.operator_name, "label": label},
+            ),
         )
 
     def data_quality(self, hours: int = 24) -> DataQualityResponse:

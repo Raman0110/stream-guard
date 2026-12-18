@@ -82,6 +82,30 @@ services:
       migrate: {condition: service_completed_successfully}
     restart: "no"
 
+  retrainer:
+    profiles: ["maintenance"]
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    command:
+      [
+        "python",
+        "-m",
+        "scripts.retrain_model",
+        "--scheduled",
+        "--interval-seconds",
+        "${RETRAIN_INTERVAL_SECONDS:-3600}",
+      ]
+    environment: *app-env
+    volumes:
+      - ./models:/app/models
+      - ./reports:/app/reports
+    depends_on:
+      postgres: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+      trainer: {condition: service_completed_successfully}
+    restart: unless-stopped
+
   # One-shot job: trains the model if none exists yet, then exits.
   trainer:
     build:

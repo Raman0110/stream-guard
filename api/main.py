@@ -13,7 +13,17 @@ from starlette.responses import Response
 
 from api.observability import api_latency, api_requests
 from api.rate_limit import RateLimiter, rate_limit_response
-from api.routers import alerts, dlq, metrics, observability, prediction, readings, sensors, system
+from api.routers import (
+    alerts,
+    dlq,
+    metrics,
+    models,
+    observability,
+    prediction,
+    readings,
+    sensors,
+    system,
+)
 from api.security import require_api_key, validate_auth_config
 from common.config import load_settings
 from common.logging_setup import setup_logging
@@ -117,6 +127,7 @@ def create_app(
     app.include_router(dlq.router, dependencies=protected)
     app.include_router(sensors.router, dependencies=protected)
     app.include_router(alerts.router, dependencies=protected)
+    app.include_router(models.router, dependencies=protected)
     app.include_router(observability.router, dependencies=protected)
     return app
 

@@ -50,9 +50,15 @@ def test_initial_migration_creates_schema_and_indexes(monkeypatch) -> None:
         assert "last_notified_at" in {
             column["name"] for column in inspector.get_columns("alert_events")
         }
+        assert {column["name"] for column in inspector.get_columns("alert_events")} >= {
+            "model_version",
+            "feedback_label",
+            "feedback_by",
+            "feedback_at",
+        }
         with engine.connect() as connection:
             assert (
                 connection.execute(text("select version_num from alembic_version")).scalar_one()
-                == "0008"
+                == "0010"
             )
         engine.dispose()

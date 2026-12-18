@@ -2,17 +2,29 @@
 
 import json
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import Literal, cast
 from urllib import request as urlrequest
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import Engine, func, select
 
 from api.dependencies import get_engine
-from api.schemas import AlertActionOut, AlertActionRequest, AlertOut
-from common.alert_store import acknowledge_alert, load_alert_history, resolve_alert, sync_alerts
+from api.schemas import (
+    AlertActionOut,
+    AlertActionRequest,
+    AlertFeedbackRequest,
+    AlertOut,
+)
+from common.alert_store import (
+    acknowledge_alert,
+    load_alert_history,
+    record_feedback,
+    resolve_alert,
+    sync_alerts,
+)
 from common.config import load_settings
-from common.tables import dlq_events, drift_metrics, readings
+from common.tables import dlq_events, drift_metrics, predictions, readings
 
 router = APIRouter(prefix="/alerts", tags=["system"])
 log = logging.getLogger("api.alerts")
@@ -87,6 +99,44 @@ def active_alerts(db: Engine = Depends(get_engine)) -> list[AlertOut]:
                     message=f"Distribution drift detected in: {', '.join(drifted)}.",
                 )
             )
+
+        latest_rank = (
+            func.row_number()
+            .over(
+                partition_by=readings.c.sensor_id,
+                order_by=readings.c.ts.desc(),
+            )
+            .label("sensor_rank")
+        )
+        latest_readings_query = (
+            select(
+                readings.c.sensor_id,
+                readings.c.ts,
+                predictions.c.anomaly_score,
+                predictions.c.is_anomaly,
+                predictions.c.model_version,
+                latest_rank,
+            )
+            .select_from(readings.join(predictions, predictions.c.reading_id == readings.c.id))
+            .where(readings.c.ts >= now - timedelta(hours=24))
+        ).subquery()
+        anomaly_rows = conn.execute(
+            select(
+                latest_readings_query.c.sensor_id,
+                latest_readings_query.c.anomaly_score,
+                latest_readings_query.c.model_version,
+            ).where(latest_readings_query.c.sensor_rank == 1, latest_readings_query.c.is_anomaly)
+        )
+        for sensor_id, score, model_version in anomaly_rows:
+            alerts.append(
+                AlertOut(
+                    code="anomaly_detected",
+                    severity="warning",
+                    sensor_id=sensor_id,
+                    message=f"{sensor_id} has a flagged reading (score {score:.3f}).",
+                    model_version=model_version,
+                )
+            )
     records = sync_alerts(
         db,
         [
@@ -111,6 +161,13 @@ def active_alerts(db: Engine = Depends(get_engine)) -> list[AlertOut]:
             acknowledged_by=record.acknowledged_by,
             resolved_at=record.resolved_at,
             resolved_by=record.resolved_by,
+            model_version=record.model_version,
+            feedback_label=cast(
+                Literal["false_positive", "confirmed_anomaly"] | None,
+                record.feedback_label,
+            ),
+            feedback_by=record.feedback_by,
+            feedback_at=record.feedback_at,
         )
         for record in records
     ]
@@ -150,8 +207,15 @@ def alert_history(
             acknowledged_by=record.acknowledged_by,
             resolved_at=record.resolved_at,
             resolved_by=record.resolved_by,
+            model_version=record.model_version,
+            feedback_label=cast(
+                Literal["false_positive", "confirmed_anomaly"] | None,
+                record.feedback_label,
+            ),
+            feedback_by=record.feedback_by,
+            feedback_at=record.feedback_at,
         )
-        for record in load_alert_history(db, limit)
+        for record in records
     ]
 
 
@@ -175,3 +239,14 @@ def resolve(
     if not resolve_alert(db, alert_id, body.actor):
         raise HTTPException(status_code=404, detail="open alert not found")
     return AlertActionOut(id=alert_id, status="resolved")
+
+
+@router.post("/{alert_id}/feedback", response_model=AlertActionOut)
+def feedback(
+    alert_id: int,
+    body: AlertFeedbackRequest,
+    db: Engine = Depends(get_engine),
+) -> AlertActionOut:
+    if not record_feedback(db, alert_id, body.label, body.actor):
+        raise HTTPException(status_code=404, detail="alert not found")
+    return AlertActionOut(id=alert_id, status="feedback_recorded")

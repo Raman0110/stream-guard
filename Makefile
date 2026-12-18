@@ -1,4 +1,4 @@
-.PHONY: secret up prod-up prod-config down migrate retention-preview retention dlq-preview backup train test lint scenario demo demo-reset load-test observability
+.PHONY: secret up prod-up prod-config down migrate retention-preview retention retrain rollback-model dlq-preview backup train test lint scenario demo demo-reset load-test observability
 
 secret:
 	python -m scripts.generate_api_key
@@ -28,6 +28,12 @@ retention-preview:
 
 retention:
 	docker compose run --rm retention
+
+retrain:
+	python -m scripts.retrain_model --confirm
+
+rollback-model:
+	python -m scripts.rollback_model --confirm
 
 dlq-preview:
 	docker compose run --rm retention python -m scripts.replay_dlq --limit 20

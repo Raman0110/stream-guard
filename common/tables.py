@@ -126,6 +126,10 @@ alert_events = Table(
     Column("resolved_at", DateTime(timezone=True), nullable=True),
     Column("resolved_by", String(100), nullable=True),
     Column("last_notified_at", DateTime(timezone=True), nullable=True),
+    Column("model_version", String(32), nullable=True),
+    Column("feedback_label", String(32), nullable=True),
+    Column("feedback_by", String(100), nullable=True),
+    Column("feedback_at", DateTime(timezone=True), nullable=True),
 )
 Index("ix_alert_events_resolved_last_seen", alert_events.c.resolved_at, alert_events.c.last_seen)
 Index(
@@ -133,6 +137,25 @@ Index(
     alert_events.c.last_seen,
     alert_events.c.severity,
     alert_events.c.sensor_id,
+)
+
+model_evaluations = Table(
+    "model_evaluations",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("model_version", String(32), nullable=False),
+    Column("evaluated_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
+    Column("sample_count", Integer, nullable=False),
+    Column("precision", Float, nullable=False),
+    Column("recall", Float, nullable=False),
+    Column("f1", Float, nullable=False),
+    Column("baseline_version", String(32), nullable=True),
+    Column("promoted", Boolean, nullable=False),
+)
+Index(
+    "ix_model_evaluations_version_time",
+    model_evaluations.c.model_version,
+    model_evaluations.c.evaluated_at,
 )
 
 

@@ -25,6 +25,10 @@ class AlertRecord:
     resolved_at: datetime | None
     resolved_by: str | None
     last_notified_at: datetime | None = None
+    model_version: str | None = None
+    feedback_label: str | None = None
+    feedback_by: str | None = None
+    feedback_at: datetime | None = None
     notification_due: bool = False
 
 
@@ -88,6 +92,7 @@ def sync_alerts(
                 message=item["message"],
                 sensor_id=item.get("sensor_id"),
                 last_notified_at=now if item_fingerprint in due else None,
+                model_version=item.get("model_version"),
             )
             conn.execute(
                 stmt.on_conflict_do_update(
@@ -97,6 +102,7 @@ def sync_alerts(
                         "message": stmt.excluded.message,
                         "last_seen": func.now(),
                         "resolved_at": None,
+                        "model_version": stmt.excluded.model_version,
                     },
                 )
             )
@@ -156,5 +162,16 @@ def resolve_alert(engine: Engine, alert_id: int, actor: str) -> bool:
             update(alert_events)
             .where(alert_events.c.id == alert_id, alert_events.c.resolved_at.is_(None))
             .values(resolved_at=func.now(), resolved_by=actor)
+        )
+    return result.rowcount > 0
+
+
+def record_feedback(engine: Engine, alert_id: int, label: str, actor: str) -> bool:
+    """Store an operator label for a model-generated alert."""
+    with engine.begin() as conn:
+        result = conn.execute(
+            update(alert_events)
+            .where(alert_events.c.id == alert_id)
+            .values(feedback_label=label, feedback_by=actor, feedback_at=func.now())
         )
     return result.rowcount > 0

@@ -63,6 +63,7 @@ def live_dashboard() -> None:
             None if selected_sensor == "All sensors" else api.sensor_summary(selected_sensor)
         )
         alerts = api.alerts()
+        model_performance = api.model_performance()
         data_quality = api.data_quality(hours=24)
     except requests.RequestException as exc:
         st.error(f"The StreamGuard API is unavailable at {API_URL}: {exc}")
@@ -86,6 +87,50 @@ def live_dashboard() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+    if model_performance:
+        with st.container(border=True):
+            st.markdown(
+                """
+                <div class="sg-panel-head">
+                    <div>
+                        <div class="sg-panel-title">Model performance history</div>
+                        <div class="sg-panel-note">Offline evaluation and operator feedback</div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            performance_frame = pd.DataFrame(model_performance)
+            performance_frame["evaluated_at"] = pd.to_datetime(
+                performance_frame["evaluated_at"], utc=True
+            ).dt.strftime("%Y-%m-%d %H:%M UTC")
+            st.dataframe(
+                performance_frame[
+                    [
+                        "model_version",
+                        "evaluated_at",
+                        "precision",
+                        "recall",
+                        "f1",
+                        "promoted",
+                        "false_positive_rate",
+                    ]
+                ],
+                hide_index=True,
+                use_container_width=True,
+                column_config={
+                    "model_version": st.column_config.TextColumn("Model"),
+                    "evaluated_at": st.column_config.TextColumn("Evaluated"),
+                    "precision": st.column_config.NumberColumn("Precision", format="%.3f"),
+                    "recall": st.column_config.NumberColumn("Recall", format="%.3f"),
+                    "f1": st.column_config.NumberColumn("F1", format="%.3f"),
+                    "promoted": st.column_config.CheckboxColumn("Active candidate"),
+                    "false_positive_rate": st.column_config.NumberColumn(
+                        "False-positive feedback", format="%.1f%%"
+                    ),
+                },
+            )
 
     if alerts:
         alert_text = "  ·  ".join(alert["message"] for alert in alerts)

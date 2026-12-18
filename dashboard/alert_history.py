@@ -42,8 +42,9 @@ def render_alert_history(api: StreamGuardAPI) -> None:
         "%Y-%m-%d %H:%M UTC"
     )
     frame["actor"] = frame["resolved_by"].fillna(frame["acknowledged_by"])
+    frame["feedback"] = frame["feedback_label"].fillna("—")
     st.dataframe(
-        frame[["last_seen", "severity", "sensor_id", "message", "status", "actor"]],
+        frame[["last_seen", "severity", "sensor_id", "message", "status", "actor", "feedback"]],
         hide_index=True,
         use_container_width=True,
         column_config={
@@ -53,8 +54,33 @@ def render_alert_history(api: StreamGuardAPI) -> None:
             "message": st.column_config.TextColumn("Message"),
             "status": st.column_config.TextColumn("Status"),
             "actor": st.column_config.TextColumn("Handled by"),
+            "feedback": st.column_config.TextColumn("Model feedback"),
         },
     )
+    model_alerts = [record for record in records if record["code"] == "anomaly_detected"]
+    if model_alerts:
+        st.caption("Label reviewed anomaly alerts to improve model performance tracking.")
+        for record in model_alerts:
+            if record["id"] is None or record["feedback_label"]:
+                continue
+            feedback_columns = st.columns([5, 1, 1])
+            feedback_columns[0].caption(f"{record['sensor_id'] or 'sensor'} · {record['message']}")
+            if feedback_columns[1].button("False positive", key=f"fp-{record['id']}"):
+                try:
+                    api.alert_feedback(record["id"], "false_positive")
+                except requests.RequestException as exc:
+                    st.error(f"Could not save feedback: {exc}")
+                else:
+                    st.success("False-positive feedback saved.")
+                    st.rerun()
+            if feedback_columns[2].button("Confirmed", key=f"confirmed-{record['id']}"):
+                try:
+                    api.alert_feedback(record["id"], "confirmed_anomaly")
+                except requests.RequestException as exc:
+                    st.error(f"Could not save feedback: {exc}")
+                else:
+                    st.success("Confirmed-anomaly feedback saved.")
+                    st.rerun()
     st.download_button(
         "Download alert report",
         data=frame.to_csv(index=False).encode("utf-8"),

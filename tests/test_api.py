@@ -136,7 +136,8 @@ def test_openapi_docs_enabled(client):
               "/dlq/{event_id}/validate", "/sensors/status",
               "/sensors/{sensor_id}/summary", "/alerts", "/alerts/history",
               "/alerts/{alert_id}/acknowledge", "/alerts/{alert_id}/resolve",
-              "/metrics/data-quality"):  # fmt: skip
+              "/alerts/{alert_id}/feedback", "/metrics/data-quality",
+              "/models/performance"):  # fmt: skip
         assert p in paths
 
 
@@ -163,6 +164,8 @@ def test_health_remains_available_without_authentication(engine, scorer):
         ("get", "/alerts/history"),
         ("post", "/alerts/1/acknowledge"),
         ("post", "/alerts/1/resolve"),
+        ("post", "/alerts/1/feedback"),
+        ("get", "/models/performance"),
         ("get", "/metrics/data-quality"),
         ("get", "/metrics"),
     ],

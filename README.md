@@ -347,6 +347,8 @@ _Placeholders: run `make demo`, then add captures to `docs/images/` and link the
 | `GET /metrics/drift` | Return the newest KS/PSI result for every feature |
 | `GET /metrics/data-quality?hours=` | Return categorized invalid-message counts by hour |
 | `POST /predict` | Score one reading without storing it |
+| `GET /models/performance?limit=` | Return model evaluation history and operator feedback |
+| `POST /alerts/{alert_id}/feedback` | Label a model alert as a false positive or confirmed anomaly |
 
 Example prediction:
 
@@ -423,6 +425,23 @@ Controlled retraining requires both confirmed drift in the database and an expli
 
 ```bash
 python -m scripts.retrain_model --confirm
+```
+
+Each candidate evaluation is stored in `model_evaluations` and exposed through
+`GET /models/performance`, including precision, recall, F1, promotion status,
+and operator false-positive feedback. Promoted artifacts are copied to
+`models/archive/` before activation. To restore the newest previous version:
+
+```bash
+python -m scripts.rollback_model
+python -m scripts.rollback_model --confirm
+```
+
+For scheduled drift-triggered retraining, run the maintenance profile with
+`RETRAIN_INTERVAL_SECONDS` (default: one hour):
+
+```bash
+docker compose --profile maintenance up -d retrainer
 ```
 
 The command evaluates a candidate against the current model on the same test set and only promotes
@@ -621,7 +640,9 @@ make test
 Other targets: `make secret` (generate the local API credential), `make up` / `make down` (stack),
 `make migrate` (apply database revisions),
 `make retention-preview` / `make retention` (data lifecycle), `make backup` (verified database
-archive), `make dlq-preview` (review rejected messages), `make train` (retrain the model),
+archive), `make dlq-preview` (review rejected messages), `make train` (initial model training),
+`make retrain` (confirmed-drift retraining),
+`make rollback-model` (restore the previous model),
 `make demo` / `make demo-reset` (guided demo), `make load-test` (latency and throughput).
 
 The test suite covers simulation, schemas, rolling features, model training and scoring, consumer
