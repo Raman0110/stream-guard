@@ -373,6 +373,16 @@ and vibration. Invalid events are categorized and remain available through the D
 Alert webhooks are disabled by default. To enable optional notifications for newly created alerts,
 set `ALERT_WEBHOOK_ENABLED=true` and provide `ALERT_WEBHOOK_URL`. Alert state is still persisted
 locally even when webhook delivery is disabled or unavailable.
+Alerts are deduplicated by condition and sensor. Webhook notifications are suppressed during the
+`ALERT_COOLDOWN_SECONDS` window (default: 300 seconds). Optional escalation rules can promote a
+long-running condition, for example:
+
+```bash
+ALERT_ESCALATION_RULES='{"stale_sensor":{"after_seconds":900,"severity":"critical"}}'
+```
+
+Rules are keyed by alert code and support `warning` or `critical` target severity. When a resolved
+condition returns, its acknowledgment state and escalation timer are reset.
 Set `OPERATOR_NAME` for the dashboard to record who acknowledges or resolves an alert.
 The dashboard's Alert history tab supports severity, sensor, and start-date filters and shows
 whether each alert is active, acknowledged, or resolved.

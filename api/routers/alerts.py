@@ -23,8 +23,6 @@ def _notify_webhook(alerts: list[AlertOut]) -> None:
     if not settings.alert_webhook_enabled or not settings.alert_webhook_url:
         return
     for alert in alerts:
-        if alert.first_seen != alert.last_seen:
-            continue
         body = json.dumps(alert.model_dump(mode="json")).encode()
         try:
             req = urlrequest.Request(
@@ -97,6 +95,8 @@ def active_alerts(db: Engine = Depends(get_engine)) -> list[AlertOut]:
             )
             for alert in alerts
         ],
+        cooldown_seconds=settings.alert_cooldown_seconds,
+        escalation_rules=settings.alert_escalation_rules,
     )
     response = [
         AlertOut(
@@ -114,7 +114,8 @@ def active_alerts(db: Engine = Depends(get_engine)) -> list[AlertOut]:
         )
         for record in records
     ]
-    _notify_webhook(response)
+    due_ids = {record.id for record in records if record.notification_due}
+    _notify_webhook([alert for alert in response if alert.id in due_ids])
     return response
 
 

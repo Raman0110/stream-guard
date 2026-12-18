@@ -125,6 +125,7 @@ alert_events = Table(
     Column("acknowledged_by", String(100), nullable=True),
     Column("resolved_at", DateTime(timezone=True), nullable=True),
     Column("resolved_by", String(100), nullable=True),
+    Column("last_notified_at", DateTime(timezone=True), nullable=True),
 )
 Index("ix_alert_events_resolved_last_seen", alert_events.c.resolved_at, alert_events.c.last_seen)
 Index(

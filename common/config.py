@@ -35,6 +35,8 @@ class Settings:
     sensor_validation_rules: dict[str, dict[str, dict[str, float]]] = field(default_factory=dict)
     alert_webhook_enabled: bool = False
     alert_webhook_url: str = ""
+    alert_cooldown_seconds: float = 300.0
+    alert_escalation_rules: dict[str, dict[str, str | float]] = field(default_factory=dict)
     db_pool_size: int = 5
     db_max_overflow: int = 10
     db_pool_timeout_seconds: float = 30.0
@@ -85,6 +87,10 @@ def load_settings() -> Settings:
         sensor_validation_rules=_load_sensor_rules(env.get("SENSOR_VALIDATION_RULES", "{}")),
         alert_webhook_enabled=_as_bool(env.get("ALERT_WEBHOOK_ENABLED", "false")),
         alert_webhook_url=env.get("ALERT_WEBHOOK_URL", ""),
+        alert_cooldown_seconds=float(env.get("ALERT_COOLDOWN_SECONDS", "300")),
+        alert_escalation_rules=_load_alert_escalation_rules(
+            env.get("ALERT_ESCALATION_RULES", "{}")
+        ),
         db_pool_size=int(env.get("DB_POOL_SIZE", "5")),
         db_max_overflow=int(env.get("DB_MAX_OVERFLOW", "10")),
         db_pool_timeout_seconds=float(env.get("DB_POOL_TIMEOUT_SECONDS", "30")),
@@ -116,6 +122,27 @@ def _load_sensor_rules(value: str) -> dict[str, dict[str, dict[str, float]]]:
     if not isinstance(raw, dict):
         raise ValueError("SENSOR_VALIDATION_RULES must be a JSON object")
     return raw
+
+
+def _load_alert_escalation_rules(value: str) -> dict[str, dict[str, str | float]]:
+    try:
+        raw = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise ValueError("ALERT_ESCALATION_RULES must be valid JSON") from exc
+    if not isinstance(raw, dict):
+        raise ValueError("ALERT_ESCALATION_RULES must be a JSON object")
+    rules: dict[str, dict[str, str | float]] = {}
+    for code, rule in raw.items():
+        if not isinstance(code, str) or not isinstance(rule, dict):
+            raise ValueError("ALERT_ESCALATION_RULES must map alert codes to objects")
+        after_seconds = rule.get("after_seconds")
+        severity = rule.get("severity")
+        if not isinstance(after_seconds, int | float) or after_seconds <= 0:
+            raise ValueError(f"alert escalation rule {code!r} needs positive after_seconds")
+        if severity not in {"warning", "critical"}:
+            raise ValueError(f"alert escalation rule {code!r} has invalid severity")
+        rules[code] = {"after_seconds": float(after_seconds), "severity": severity}
+    return rules
 
 
 def _load_api_key(env: os._Environ[str]) -> str:

@@ -39,6 +39,8 @@ def test_defaults(monkeypatch):
     assert s.sensor_validation_rules == {}
     assert s.alert_webhook_enabled is False
     assert s.alert_webhook_url == ""
+    assert s.alert_cooldown_seconds == 300
+    assert s.alert_escalation_rules == {}
     assert s.db_pool_size == 5
     assert s.db_max_overflow == 10
     assert s.db_pool_timeout_seconds == 30
@@ -115,6 +117,21 @@ def test_retention_settings(monkeypatch):
     assert settings.drift_retention_days == 180
     assert settings.outbox_retention_days == 14
     assert settings.retention_batch_size == 2500
+
+
+def test_alert_quality_settings(monkeypatch):
+    monkeypatch.setenv("ALERT_COOLDOWN_SECONDS", "45")
+    monkeypatch.setenv(
+        "ALERT_ESCALATION_RULES",
+        '{"stale_sensor":{"after_seconds":900,"severity":"critical"}}',
+    )
+
+    settings = load_settings()
+
+    assert settings.alert_cooldown_seconds == 45
+    assert settings.alert_escalation_rules == {
+        "stale_sensor": {"after_seconds": 900.0, "severity": "critical"}
+    }
 
 
 def test_api_key_loaded_from_secret_file(monkeypatch, tmp_path):
