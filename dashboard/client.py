@@ -168,6 +168,24 @@ class StreamGuardAPI:
     def readings(self, limit: int = 500) -> list[ReadingResponse]:
         return cast(list[ReadingResponse], self.get("/readings/recent", limit=limit))
 
+    def export_readings_csv(
+        self,
+        *,
+        sensor_id: str | None = None,
+        since: str | None = None,
+        until: str | None = None,
+        limit: int = 100_000,
+    ) -> bytes:
+        """Download historical readings directly from the API as CSV."""
+        response = requests.get(
+            f"{self.base_url}/readings/export",
+            params={"sensor_id": sensor_id, "since": since, "until": until, "limit": limit},
+            headers=self.headers,
+            timeout=max(self.timeout, 10.0),
+        )
+        response.raise_for_status()
+        return response.content
+
     def sensor_status(self) -> list[SensorStatusResponse]:
         return cast(list[SensorStatusResponse], self.get("/sensors/status"))
 

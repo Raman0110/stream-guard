@@ -51,6 +51,7 @@ predictions = Table(
     Column("scored_at", DateTime(timezone=True), server_default=func.now(), nullable=False),
 )
 Index("ix_predictions_is_anomaly", predictions.c.is_anomaly)
+Index("ix_predictions_anomaly_reading", predictions.c.is_anomaly, predictions.c.reading_id)
 
 dlq_events = Table(
     "dlq_events",
@@ -67,6 +68,12 @@ dlq_events = Table(
 )
 Index("ix_dlq_events_received_at", dlq_events.c.received_at)
 Index("ix_dlq_events_replayed_at", dlq_events.c.replayed_at)
+Index(
+    "ix_dlq_events_received_category_sensor",
+    dlq_events.c.received_at,
+    dlq_events.c.category,
+    dlq_events.c.sensor_id,
+)
 
 
 # Durable messages waiting to be published to Kafka. Writing this row in the same transaction as
@@ -101,6 +108,7 @@ drift_metrics = Table(
 )
 Index("ix_drift_metrics_feature_computed_at", drift_metrics.c.feature, drift_metrics.c.computed_at)
 Index("ix_readings_ingested_at", readings.c.ingested_at)
+Index("ix_readings_ts", readings.c.ts)
 
 alert_events = Table(
     "alert_events",
@@ -119,6 +127,12 @@ alert_events = Table(
     Column("resolved_by", String(100), nullable=True),
 )
 Index("ix_alert_events_resolved_last_seen", alert_events.c.resolved_at, alert_events.c.last_seen)
+Index(
+    "ix_alert_events_history_filters",
+    alert_events.c.last_seen,
+    alert_events.c.severity,
+    alert_events.c.sensor_id,
+)
 
 
 def connect(

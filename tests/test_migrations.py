@@ -28,7 +28,11 @@ def test_initial_migration_creates_schema_and_indexes(monkeypatch) -> None:
             "drift_metrics",
         }
         assert {index["name"] for index in inspector.get_indexes("readings")} >= {
-            "ix_readings_ingested_at"
+            "ix_readings_ingested_at",
+            "ix_readings_ts",
+        }
+        assert {index["name"] for index in inspector.get_indexes("predictions")} >= {
+            "ix_predictions_anomaly_reading"
         }
         assert {index["name"] for index in inspector.get_indexes("drift_metrics")} >= {
             "ix_drift_metrics_feature_computed_at"
@@ -46,6 +50,6 @@ def test_initial_migration_creates_schema_and_indexes(monkeypatch) -> None:
         with engine.connect() as connection:
             assert (
                 connection.execute(text("select version_num from alembic_version")).scalar_one()
-                == "0006"
+                == "0007"
             )
         engine.dispose()

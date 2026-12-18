@@ -335,6 +335,7 @@ _Placeholders: run `make demo`, then add captures to `docs/images/` and link the
 | `GET /health` | Verify database connectivity and loaded model version |
 | `GET /ready` | Verify database/model readiness for traffic |
 | `GET /readings/recent?sensor_id=&limit=` | Return recent readings with scores |
+| `GET /readings/export?sensor_id=&since=&until=&limit=` | Export historical readings and prediction context as CSV |
 | `GET /sensors/status` | Return freshness and anomaly summaries for each sensor (`stale` after `SENSOR_STALE_AFTER_SECONDS`) |
 | `GET /sensors/{sensor_id}/summary` | Return aggregate readings and anomaly statistics for one sensor |
 | `GET /alerts` | Return active stale-sensor, DLQ, and drift alerts |
@@ -377,6 +378,30 @@ The dashboard's Alert history tab supports severity, sensor, and start-date filt
 whether each alert is active, acknowledged, or resolved.
 It also provides downloadable alert-history CSVs, anomaly investigation JSON reports, and
 sensor-aware validation trend series.
+
+### Data retention and historical exports
+
+Retention is configurable through environment variables and applied by the
+maintenance profile. The preview command is read-only; use the apply command
+only after reviewing its counts.
+
+| Variable | Default | Data affected |
+|---|---:|---|
+| `READINGS_RETENTION_DAYS` | `90` | Readings and their predictions |
+| `DLQ_RETENTION_DAYS` | `30` | Dead-letter records |
+| `DRIFT_RETENTION_DAYS` | `90` | Drift measurements |
+| `OUTBOX_RETENTION_DAYS` | `7` | Published outbox events |
+| `RETENTION_BATCH_SIZE` | `10000` | Maximum rows removed per transaction |
+
+```bash
+make retention-preview
+make retention
+```
+
+Historical readings can be exported without deleting them through
+`GET /readings/export`. Filter by `sensor_id`, `since`, and `until`, and use
+`limit` to bound the export. The dashboard's historical CSV action uses the
+same API endpoint for the selected sensor and time range.
 
 ## Model lifecycle
 

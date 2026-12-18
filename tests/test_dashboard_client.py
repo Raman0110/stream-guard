@@ -52,3 +52,24 @@ def test_api_key_is_sent_without_leaking_into_url() -> None:
         headers={"X-API-Key": "secret-key"},
         timeout=3.0,
     )
+
+
+def test_historical_export_returns_csv_bytes() -> None:
+    response = Mock(content=b"sensor_id,ts\n")
+    with patch("dashboard.client.requests.get", return_value=response) as get:
+        result = StreamGuardAPI("http://api:8000", api_key="secret-key").export_readings_csv(
+            sensor_id="sensor-1", since="2026-01-01T00:00:00+00:00", limit=10
+        )
+
+    assert result == b"sensor_id,ts\n"
+    get.assert_called_once_with(
+        "http://api:8000/readings/export",
+        params={
+            "sensor_id": "sensor-1",
+            "since": "2026-01-01T00:00:00+00:00",
+            "until": None,
+            "limit": 10,
+        },
+        headers={"X-API-Key": "secret-key"},
+        timeout=10.0,
+    )

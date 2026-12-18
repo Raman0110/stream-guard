@@ -238,9 +238,10 @@ def live_dashboard() -> None:
         unsafe_allow_html=True,
     )
 
+    window_end = datetime.now(UTC)
+    cutoff = window_end - timedelta(hours=time_range_hours)
     window_frame = frame
     if not frame.empty:
-        cutoff = datetime.now(UTC) - timedelta(hours=time_range_hours)
         window_frame = cast(pd.DataFrame, frame.loc[frame["ts"] >= cutoff])
 
     chart_column, alert_column = st.columns([2.2, 1])
@@ -284,6 +285,27 @@ def live_dashboard() -> None:
                     mime="text/csv",
                     use_container_width=True,
                 )
+                try:
+                    historical_csv = api.export_readings_csv(
+                        sensor_id=None if selected_sensor == "All sensors" else selected_sensor,
+                        since=cutoff.isoformat(),
+                        until=window_end.isoformat(),
+                    )
+                except requests.RequestException as exc:
+                    st.caption(f"Historical export unavailable: {exc}")
+                else:
+                    historical_export_name = (
+                        "streamguard-historical-readings.csv"
+                        if selected_sensor == "All sensors"
+                        else f"streamguard-{selected_sensor}-historical.csv"
+                    )
+                    st.download_button(
+                        "Download historical CSV",
+                        data=historical_csv,
+                        file_name=historical_export_name,
+                        mime="text/csv",
+                        use_container_width=True,
+                    )
 
     if selected_sensor == "All sensors" and not frame.empty:
         with st.container(border=True):
